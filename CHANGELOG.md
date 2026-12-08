@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.11](https://github.com/unmango/wishlists/compare/v0.1.10...v0.1.11) (2026-12-08)
+
+
+### Features
+
+* let gift-givers chip in on group gifts and owners want more than one ([#548](https://github.com/unmango/wishlists/issues/548)) ([bc0e8e7](https://github.com/unmango/wishlists/commit/bc0e8e73eebe30057f9329a73c13123f87c6209e))
+
+
+### Documentation
+
+* **context:** define Quantity, Copy, Group gift and Chip in ([#546](https://github.com/unmango/wishlists/issues/546)) ([58ec674](https://github.com/unmango/wishlists/commit/58ec674b05961642bfb8d7b98fd75aed2f063052))
+
 ## [0.1.10](https://github.com/unmango/wishlists/compare/v0.1.9...v0.1.10) (2026-11-22)
 
 
