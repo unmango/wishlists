@@ -25,7 +25,7 @@ The one list of items a member keeps.
 _Avoid_: list (when ambiguous), registry
 
 **Item**:
-One thing on a wishlist: a name, and optionally a link, price, notes and a "really want" flag. An item with a link may also show a thumbnail.
+One thing on a wishlist: a name, a quantity, and optionally a link, price, notes, a "really want" flag and a "good for a group gift" flag. An item with a link may also show a thumbnail.
 _Avoid_: gift, wish
 
 **Order**:
@@ -44,9 +44,29 @@ _Avoid_: picture, photo, preview image, og image
 Adding many items to your own wishlist at once from a file. An import only adds items: it never edits or removes ones already there, and skips items already on the wishlist.
 _Avoid_: upload, sync, bulk add
 
+**Quantity**:
+How many of an item the owner wants, one unless they say otherwise. The owner may lower it after copies are taken; gift-givers holding the extra copies are told the owner now wants fewer.
+_Avoid_: instances, count, amount
+
+**Copy**:
+One of the quantity of an item. Each copy is taken on its own, by one gift-giver or by a group gift. An item counts as taken only once every copy is.
+_Avoid_: instance, unit
+
 **Mark bought**:
-What a gift-giver does to an item so other gift-givers know it's taken. Visible to every member except the owner.
+What a gift-giver does to one copy of an item so other gift-givers know it's taken. A gift-giver may mark more than one copy. Visible to every member except the owner.
 _Avoid_: claim, reserve
+
+**Group gift**:
+A copy that several gift-givers give together. A gift-giver starts one on a copy, or opens a copy they marked bought to others. The copy stays taken while anyone is in it, and is free again once the last gift-giver leaves it. There is no organizer, and nobody can close a group gift. Visible to every member except the owner.
+_Avoid_: shared gift, pool, split
+
+**Chip in**:
+Join a group gift. Anyone in a group gift may leave it.
+_Avoid_: contribute, pledge, join
+
+**Good for a group gift**:
+A flag the owner sets on an item they'd welcome group gifts for. Only a hint: a gift-giver may still mark a copy bought alone.
+_Avoid_: group item, expensive
 
 **Installed app**:
 Wishlists added to a phone's home screen, with its own icon and name. It opens without the browser bar.
