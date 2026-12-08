@@ -109,7 +109,7 @@ public sealed class WishlistsApiTests(AppFixture app)
 
 		var response = await client.PostAsJsonAsync(
 			"/api/wishlists/mine/items",
-			new ItemRequest(" ", "javascript:alert(1)", -1, null, false),
+			new ItemRequest(" ", "javascript:alert(1)", -1, null, false, Quantity: 0),
 			Ct);
 
 		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -117,6 +117,7 @@ public sealed class WishlistsApiTests(AppFixture app)
 		Assert.Contains("name", body);
 		Assert.Contains("link", body);
 		Assert.Contains("price", body);
+		Assert.Contains("quantity", body);
 	}
 
 	[Fact]
@@ -132,9 +133,9 @@ public sealed class WishlistsApiTests(AppFixture app)
 		Assert.Equal(HttpStatusCode.NoContent, marked.StatusCode);
 
 		var seenByCy = await cy.GetFromJsonAsync<GiftWishlist>($"/api/wishlists/{wishlistId}", Ct);
-		var giftItem = Assert.Single(seenByCy!.Items);
-		Assert.Equal(bobId, giftItem.BoughtBy);
-		Assert.Equal("Bob Test", giftItem.BoughtByName);
+		var copy = Assert.Single(Assert.Single(seenByCy!.Items).Copies);
+		Assert.Null(copy.GroupGiftId);
+		Assert.Equal(new Giver(bobId, "Bob Test"), Assert.Single(copy.Givers));
 
 		// The owner's view has no bought fields at all, by id or through /mine.
 		var byId = await owner.GetAsync($"/api/wishlists/{wishlistId}", Ct);
@@ -161,7 +162,7 @@ public sealed class WishlistsApiTests(AppFixture app)
 	}
 
 	[Fact]
-	public async Task Only_one_person_can_buy_an_item_and_only_they_can_unmark_it() {
+	public async Task Only_one_person_can_buy_a_single_copy_and_only_they_can_unmark_it() {
 		var (_, owner) = await app.JoinAsync("Ada");
 		var (_, bob) = await app.JoinAsync("Bob");
 		var (_, cy) = await app.JoinAsync("Cy");
@@ -171,9 +172,11 @@ public sealed class WishlistsApiTests(AppFixture app)
 		var bought = $"/api/wishlists/{wishlistId}/items/{item!.Id}/bought";
 
 		Assert.Equal(HttpStatusCode.NoContent, (await bob.PutAsync(bought, null, Ct)).StatusCode);
-		Assert.Equal(HttpStatusCode.NoContent, (await bob.PutAsync(bought, null, Ct)).StatusCode);
+		Assert.Equal(HttpStatusCode.Conflict, (await bob.PutAsync(bought, null, Ct)).StatusCode);
 		Assert.Equal(HttpStatusCode.Conflict, (await cy.PutAsync(bought, null, Ct)).StatusCode);
-		Assert.Equal(HttpStatusCode.Forbidden, (await cy.DeleteAsync(bought, Ct)).StatusCode);
+		// Cy holds no copy, so Cy's unmark changes nothing.
+		Assert.Equal(HttpStatusCode.NoContent, (await cy.DeleteAsync(bought, Ct)).StatusCode);
+		Assert.Equal(HttpStatusCode.Conflict, (await cy.PutAsync(bought, null, Ct)).StatusCode);
 
 		Assert.Equal(HttpStatusCode.NoContent, (await bob.DeleteAsync(bought, Ct)).StatusCode);
 		Assert.Equal(HttpStatusCode.NoContent, (await cy.PutAsync(bought, null, Ct)).StatusCode);

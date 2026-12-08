@@ -98,26 +98,41 @@ export function useRenameWishlist() {
   }, options);
 }
 
-export function useMarkBought(wishlistId: string, itemId: string) {
-  const refresh = useRefreshMarks(wishlistId);
-  return useSWRMutation(['mark-bought', itemId], async () => {
-    try {
-      await client.PUT('/api/wishlists/{id}/items/{itemId}/bought', { params: { path: { id: wishlistId, itemId } } });
-    } finally {
-      // Refresh even on a conflict, so the list shows who claimed the item first.
-      await refresh();
-    }
-  }, options);
-}
+/** What a gift-giver does to an item's copies. */
+export type GiftAction =
+  | { kind: 'mark' | 'unmark' }
+  | { kind: 'start'; fromMine: boolean }
+  | { kind: 'chipIn' | 'leave'; groupGiftId: string };
 
-export function useUnmarkBought(wishlistId: string, itemId: string) {
+/** Marks a copy bought, unmarks it, starts or opens a group gift, chips in on one or leaves one. */
+export function useGiftAction(wishlistId: string, itemId: string) {
   const refresh = useRefreshMarks(wishlistId);
-  return useSWRMutation(['unmark-bought', itemId], async () => {
+  return useSWRMutation(['gift-action', itemId], async (_, { arg }: { arg: GiftAction }) => {
+    const path = { id: wishlistId, itemId };
     try {
-      await client.DELETE('/api/wishlists/{id}/items/{itemId}/bought', {
-        params: { path: { id: wishlistId, itemId } },
-      });
+      switch (arg.kind) {
+        case 'mark':
+          await client.PUT('/api/wishlists/{id}/items/{itemId}/bought', { params: { path } });
+          break;
+        case 'unmark':
+          await client.DELETE('/api/wishlists/{id}/items/{itemId}/bought', { params: { path } });
+          break;
+        case 'start':
+          await client.POST('/api/wishlists/{id}/items/{itemId}/group-gifts', {
+            params: { path },
+            body: { fromMine: arg.fromMine },
+          });
+          break;
+        case 'chipIn':
+        case 'leave': {
+          const call = arg.kind === 'chipIn' ? client.PUT : client.DELETE;
+          await call('/api/wishlists/{id}/items/{itemId}/group-gifts/{groupGiftId}', {
+            params: { path: { ...path, groupGiftId: arg.groupGiftId } },
+          });
+        }
+      }
     } finally {
+      // Refresh even on a conflict, so the list shows who took the copy first.
       await refresh();
     }
   }, options);

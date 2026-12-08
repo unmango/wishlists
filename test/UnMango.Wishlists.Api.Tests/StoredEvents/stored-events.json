@@ -125,6 +125,35 @@
               "0195a000-0000-7000-8000-0000000000c3"
             ]
           }
+        },
+        {
+          "type": "item_added",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.ItemAdded, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000c4",
+            "Name": "Board game",
+            "Link": null,
+            "Price": 60,
+            "Notes": null,
+            "ReallyWant": false,
+            "Position": 0,
+            "Quantity": 3,
+            "GoodForGroupGift": true
+          }
+        },
+        {
+          "type": "item_edited",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.ItemEdited, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000c3",
+            "Name": "Scarf",
+            "Link": null,
+            "Price": null,
+            "Notes": null,
+            "ReallyWant": false,
+            "Quantity": 2,
+            "GoodForGroupGift": false
+          }
         }
       ]
     },
@@ -162,6 +191,40 @@
           "data": {
             "ItemId": "0195a000-0000-7000-8000-0000000000c2",
             "BuyerId": "0195a000-0000-7000-8000-00000000b001"
+          }
+        },
+        {
+          "type": "group_gift_started",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.GroupGiftStarted, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000c4",
+            "GroupGiftId": "0195a000-0000-7000-8000-0000000000d1",
+            "MemberId": "0195a000-0000-7000-8000-00000000b001"
+          }
+        },
+        {
+          "type": "chipped_in",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.ChippedIn, UnMango.Wishlists.Api",
+          "data": {
+            "GroupGiftId": "0195a000-0000-7000-8000-0000000000d1",
+            "MemberId": "0195a000-0000-7000-8000-00000000c001"
+          }
+        },
+        {
+          "type": "group_gift_started",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.GroupGiftStarted, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000c4",
+            "GroupGiftId": "0195a000-0000-7000-8000-0000000000d2",
+            "MemberId": "0195a000-0000-7000-8000-00000000b001"
+          }
+        },
+        {
+          "type": "left_group_gift",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.LeftGroupGift, UnMango.Wishlists.Api",
+          "data": {
+            "GroupGiftId": "0195a000-0000-7000-8000-0000000000d2",
+            "MemberId": "0195a000-0000-7000-8000-00000000b001"
           }
         }
       ]

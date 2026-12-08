@@ -1,20 +1,97 @@
-import { faCheck, faChevronLeft } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faChevronLeft, faPeopleGroup } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import type { GiftItem, Me } from '../api';
+import type { GiftCopy, GiftItem, Me } from '../api';
 import { SortMenu } from '../components/SortMenu';
 import { Card, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
+import { copyState } from '../copies';
 import { formatPrice, linkHost } from '../format';
-import { href, useMarkBought, useSort, useUnmarkBought, useWishlist } from '../hooks';
+import { type GiftAction, href, useGiftAction, useSort, useWishlist } from '../hooks';
 import { sortItems } from '../sorting/sorts';
+
+const firstName = (name: string) => name.split(' ')[0] || 'Someone';
+const outline =
+  'h-11 flex-1 rounded-[10px] border-[1.5px] border-primary bg-card text-[15px] font-medium text-primary disabled:opacity-50';
+const chip = 'h-11 rounded-[10px] bg-chip px-3.5 text-sm text-soft disabled:opacity-50';
+
+type CopyProps = {
+  copy: GiftCopy;
+  me: Me;
+  label: string;
+  canChipIn: boolean;
+  busy: boolean;
+  act: (a: GiftAction) => void;
+};
+
+/** One taken copy: who holds it, and what I can do with it. */
+function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
+  const mine = copy.givers.some(g => g.id === me.id);
+  const names = copy.givers.map(g => (g.id === me.id ? 'you' : firstName(g.name))).join(', ');
+
+  if (copy.groupGiftId) {
+    const groupGiftId = copy.groupGiftId;
+    return (
+      <li className='flex items-center gap-2'>
+        <div className={`flex flex-1 items-center gap-1.5 text-sm ${mine ? 'font-medium text-primary' : 'text-muted'}`}>
+          <FontAwesomeIcon icon={faPeopleGroup} aria-hidden='true' />
+          Group gift: {names}
+        </div>
+        {mine && (
+          <button
+            type='button'
+            disabled={busy}
+            onClick={() => act({ kind: 'leave', groupGiftId })}
+            className={chip}
+          >
+            Leave it
+          </button>
+        )}
+        {!mine && canChipIn && (
+          <button
+            type='button'
+            disabled={busy}
+            onClick={() => act({ kind: 'chipIn', groupGiftId })}
+            className={chip}
+          >
+            Chip in
+          </button>
+        )}
+      </li>
+    );
+  }
+
+  if (!mine) return <li className='text-sm text-muted'>{firstName(copy.givers[0]?.name ?? '')} is getting {label}</li>;
+
+  return (
+    <li className='flex items-center gap-2'>
+      <div className='flex flex-1 items-center gap-1.5 text-sm font-medium text-primary'>
+        <FontAwesomeIcon icon={faCheck} aria-hidden='true' />
+        You’re getting {label}
+      </div>
+      {canChipIn && (
+        <button
+          type='button'
+          disabled={busy}
+          onClick={() => act({ kind: 'start', fromMine: true })}
+          className={chip}
+        >
+          Open it to others
+        </button>
+      )}
+      <button type='button' disabled={busy} onClick={() => act({ kind: 'unmark' })} className={chip}>
+        Undo
+      </button>
+    </li>
+  );
+}
 
 function ItemRow(
   { item, wishlistId, ownerName, me }: { item: GiftItem; wishlistId: string; ownerName: string; me: Me },
 ) {
-  const mark = useMarkBought(wishlistId, item.id);
-  const unmark = useUnmarkBought(wishlistId, item.id);
-  const busy = mark.isMutating || unmark.isMutating;
-  const error = mark.error ?? unmark.error;
-  const mine = item.boughtBy === me.id;
+  const action = useGiftAction(wishlistId, item.id);
+  const act = (arg: GiftAction) => void action.trigger(arg);
+  const busy = action.isMutating;
+  const { quantity, free, progress, wantsFewer } = copyState(item, me.id);
+  const open = free && !item.removedByOwner;
   const host = linkHost(item.link);
 
   return (
@@ -44,51 +121,56 @@ function ItemRow(
               )
               : <div className='text-[13px] text-muted'>No link</div>}
             {item.notes && <p className='m-0 text-[13px] whitespace-pre-line text-soft'>{item.notes}</p>}
+            {quantity > 1 && <div className='text-[13px] font-medium text-soft'>{progress}</div>}
+            {item.goodForGroupGift && !item.removedByOwner && (
+              <div className='text-[13px] text-soft'>{ownerName} welcomes a group gift for this</div>
+            )}
           </div>
           <div className='text-[15px] font-bold'>{formatPrice(item.price)}</div>
         </div>
 
-        {!item.boughtBy && !item.removedByOwner && (
-          <button
-            type='button'
-            disabled={busy}
-            onClick={() => {
-              unmark.reset();
-              void mark.trigger();
-            }}
-            className='h-11 rounded-[10px] border-[1.5px] border-primary bg-card text-[15px] font-medium text-primary disabled:opacity-50'
-          >
-            I’ll get this
-          </button>
+        {item.copies.length > 0 && (
+          <ul className='flex flex-col gap-2'>
+            {item.copies.map((copy, i) => (
+              <CopyLine
+                key={copy.groupGiftId ?? i}
+                copy={copy}
+                me={me}
+                label={quantity > 1 ? 'one' : 'this'}
+                canChipIn={!item.removedByOwner}
+                busy={busy}
+                act={act}
+              />
+            ))}
+          </ul>
         )}
 
-        {mine && (
-          <div className='flex items-center gap-2'>
-            <div className='flex flex-1 items-center gap-1.5 text-sm font-medium text-primary'>
-              <FontAwesomeIcon icon={faCheck} aria-hidden='true' />
-              {item.removedByOwner ? `You got this (${ownerName} removed it)` : 'You’re getting this'}
-            </div>
+        {open && (
+          <div className='flex gap-2'>
+            <button type='button' disabled={busy} onClick={() => act({ kind: 'mark' })} className={outline}>
+              {item.copies.length > 0 && quantity > 1 ? 'I’ll get one' : 'I’ll get this'}
+            </button>
             <button
               type='button'
               disabled={busy}
-              onClick={() => {
-                mark.reset();
-                void unmark.trigger();
-              }}
-              className='h-11 rounded-[10px] bg-chip px-3.5 text-sm text-soft disabled:opacity-50'
+              onClick={() => act({ kind: 'start', fromMine: false })}
+              className={outline}
             >
-              Undo
+              Start a group gift
             </button>
           </div>
         )}
 
-        {item.boughtBy && !mine && (
-          <div className='text-sm text-muted'>{item.boughtByName ?? 'Someone'} is getting this</div>
+        {item.removedByOwner && item.copies.some(c => c.givers.some(g => g.id === me.id)) && (
+          <p className='m-0 text-sm text-accent'>{ownerName} removed this from their list</p>
+        )}
+        {wantsFewer && !item.removedByOwner && (
+          <p className='m-0 text-sm text-accent'>{ownerName} now wants fewer: {progress}</p>
         )}
 
-        {error && (
+        {action.error && (
           <p role='alert' className='m-0 text-sm text-danger'>
-            {error instanceof Error ? error.message : 'That didn’t work. Try again.'}
+            {action.error instanceof Error ? action.error.message : 'That didn’t work. Try again.'}
           </p>
         )}
       </Card>

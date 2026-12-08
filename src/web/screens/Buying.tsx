@@ -13,9 +13,18 @@ function groupByOwner(purchases: MyPurchase[]) {
   return [...groups.values()];
 }
 
+/** What the owner changed since I took the copy, if anything. */
+function note(item: MyPurchase, ownerName: string) {
+  const owner = ownerName.split(' ')[0];
+  if (item.removedByOwner) return `${owner} removed this from their list`;
+  if (item.ownerWantsFewer) return `${owner} now wants fewer of these`;
+  return undefined;
+}
+
 export function Buying() {
   const { data, error, isLoading } = useMyPurchases();
-  const total = data?.reduce((sum, p) => sum + (toNumber(p.price) ?? 0), 0) ?? 0;
+  // The total leaves out group gifts: the app tracks who chips in, not how much.
+  const total = data?.reduce((sum, p) => sum + (p.groupGiftId ? 0 : (toNumber(p.price) ?? 0)), 0) ?? 0;
   const count = data?.length ?? 0;
   const eyebrow = data
     ? `${count} ${count === 1 ? 'gift' : 'gifts'}${total > 0 ? ` · ${formatPrice(total)} so far` : ''}`
@@ -40,8 +49,8 @@ export function Buying() {
               </h2>
               <Card>
                 <ul className='divide-y divide-line'>
-                  {group.items.map(item => (
-                    <li key={item.itemId}>
+                  {group.items.map((item, i) => (
+                    <li key={`${item.itemId}-${item.groupGiftId ?? i}`}>
                       <a
                         href={href({ name: 'list', id: item.wishlistId })}
                         className='flex min-h-14 items-center gap-2.5 px-4 py-3 text-ink'
@@ -53,11 +62,16 @@ export function Buying() {
                           >
                             {item.name}
                           </span>
-                          <span className={`text-[13px] ${item.removedByOwner ? 'text-accent' : 'text-muted'}`}>
-                            {item.removedByOwner
-                              ? `${group.ownerName.split(' ')[0]} removed this from their list`
-                              : (linkHost(item.link) ?? 'No link')}
+                          <span className={`text-[13px] ${note(item, group.ownerName) ? 'text-accent' : 'text-muted'}`}>
+                            {note(item, group.ownerName) ?? linkHost(item.link) ?? 'No link'}
                           </span>
+                          {item.groupGiftId && (
+                            <span className='text-[13px] text-soft'>
+                              {item.others.length > 0
+                                ? `Group gift with ${item.others.map(x => x.split(' ')[0]).join(', ')}`
+                                : 'Group gift, nobody else in it yet'}
+                            </span>
+                          )}
                         </div>
                         <span className='text-[15px] font-bold'>{formatPrice(item.price)}</span>
                       </a>
