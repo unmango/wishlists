@@ -70,7 +70,7 @@ public sealed class GroupGiftsApiTests(AppFixture app)
 		Assert.True(seen.GoodForGroupGift);
 		Assert.Equal([bobId, cyId], Assert.Single(seen.Copies).Givers.Select(x => x.Id));
 
-		// Whoever started it may leave too.
+		// Whoever started it may leave it too.
 		await bob.DeleteAsync(groupGift, Ct);
 		Assert.Equal([cyId], Assert.Single((await SeenByAsync(dee, setup)).Copies).Givers.Select(x => x.Id));
 
@@ -135,20 +135,36 @@ public sealed class GroupGiftsApiTests(AppFixture app)
 	}
 
 	[Fact]
-	public async Task Lowering_the_quantity_tells_holders_the_owner_wants_fewer() {
-		var setup = await OwnerWantsAsync(quantity: 2);
+	public async Task Lowering_the_quantity_tells_the_holders_of_the_extra_copies_the_owner_wants_fewer() {
+		var setup = await OwnerWantsAsync(quantity: 3);
 		var (_, bob) = await app.JoinAsync("Bob");
+		var (_, cy) = await app.JoinAsync("Cy");
+		await cy.PutAsync(setup.Bought, null, Ct);
 		await bob.PutAsync(setup.Bought, null, Ct);
 		await bob.PutAsync(setup.Bought, null, Ct);
 
 		await setup.Owner.PutAsJsonAsync(
 			$"/api/wishlists/mine/items/{setup.ItemId}",
-			new ItemRequest("Board game", null, 60m, null, false, Quantity: 1),
+			new ItemRequest("Board game", null, 60m, null, false, Quantity: 2),
 			Ct);
 
-		var mine = await bob.GetFromJsonAsync<List<MyPurchase>>("/api/purchases/mine", Ct);
-		Assert.Equal(2, mine!.Count);
-		Assert.All(mine, x => Assert.True(x.OwnerWantsFewer));
-		Assert.Equal(2, (await SeenByAsync(bob, setup)).Copies.Count);
+		var bobs = await bob.GetFromJsonAsync<List<MyPurchase>>("/api/purchases/mine", Ct);
+		var cys = await cy.GetFromJsonAsync<List<MyPurchase>>("/api/purchases/mine", Ct);
+		Assert.Equal([false, true], bobs!.Select(x => x.OwnerWantsFewer));
+		Assert.False(Assert.Single(cys!).OwnerWantsFewer);
+		Assert.Equal(3, (await SeenByAsync(bob, setup)).Copies.Count);
+	}
+
+	[Fact]
+	public async Task An_edit_without_a_quantity_keeps_the_items_quantity() {
+		var setup = await OwnerWantsAsync(quantity: 3, goodForGroupGift: true);
+
+		var edited = await setup.Owner.PutAsJsonAsync(
+			$"/api/wishlists/mine/items/{setup.ItemId}",
+			new { name = "Board game", reallyWant = false },
+			Ct);
+
+		var item = await edited.Content.ReadFromJsonAsync<OwnItem>(Ct);
+		Assert.Equal((3, true), (item!.Quantity, item.GoodForGroupGift));
 	}
 }

@@ -10,7 +10,7 @@ export function copyState(item: GiftItem, meId: string) {
     taken,
     free: taken < quantity,
     progress: `${Math.min(taken, quantity)} of ${quantity} taken`,
-    // Gift-givers may hold more copies than the owner wants once the owner lowers the quantity.
-    wantsFewer: taken > quantity && item.copies.some(c => c.givers.some(g => g.id === meId)),
+    // Once the owner lowers the quantity, the last copies gift-givers took are the extras.
+    wantsFewer: item.copies.slice(quantity).some(c => c.givers.some(g => g.id === meId)),
   };
 }

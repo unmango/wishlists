@@ -74,14 +74,15 @@ internal static class WishlistsApi
 					.Where(w => w.OwnerId != memberId)
 					.OrderBy(w => names.GetValueOrDefault(w.OwnerId, ""))
 					.SelectMany(w => w.Items.SelectMany(i => {
-						var copies = purchasesByWishlist[w.Id].CopiesOf(i.Id).ToList();
-						return copies
-							.Where(c => c.MemberIds.Contains(memberId))
-							.Select(c => new MyPurchase(
+						// The copies past the quantity are the extras: the last ones gift-givers took.
+						return purchasesByWishlist[w.Id].CopiesOf(i.Id)
+							.Select((c, index) => (Copy: c, Extra: index >= i.Quantity))
+							.Where(x => x.Copy.MemberIds.Contains(memberId))
+							.Select(x => new MyPurchase(
 								w.Id, w.OwnerId, names.GetValueOrDefault(w.OwnerId, ""), i.Id, i.Name, i.Link, i.Price, i.Removed,
-								ThumbnailPath.For(i), c.GroupGiftId,
-								c.MemberIds.Where(m => m != memberId).Select(m => names.GetValueOrDefault(m, "")).ToList(),
-								copies.Count > i.Quantity));
+								ThumbnailPath.For(i), x.Copy.GroupGiftId,
+								x.Copy.MemberIds.Where(m => m != memberId).Select(m => names.GetValueOrDefault(m, "")).ToList(),
+								x.Extra));
 					}))
 					.ToList();
 
@@ -144,8 +145,8 @@ internal static class WishlistsApi
 					Clean(req.Notes),
 					req.ReallyWant,
 					Position: 0,
-					req.Quantity,
-					req.GoodForGroupGift);
+					req.Quantity ?? 1,
+					req.GoodForGroupGift ?? false);
 
 				stream.AppendOne(added);
 				await session.SaveChangesAsync(cancellationToken);
@@ -175,7 +176,7 @@ internal static class WishlistsApi
 				var added = req.Items
 					.Select(x => new ItemAdded(
 						Guid.CreateVersion7(), x.Name.Trim(), Clean(x.Link), x.Price, Clean(x.Notes), x.ReallyWant,
-						Quantity: x.Quantity, GoodForGroupGift: x.GoodForGroupGift))
+						Quantity: x.Quantity ?? 1, GoodForGroupGift: x.GoodForGroupGift ?? false))
 					.Where(x => seen.Add(DuplicateKey(x.Name, x.Link)))
 					.Select((x, i) => x with { Position = i })
 					.ToList();
@@ -229,14 +230,15 @@ internal static class WishlistsApi
 				}
 
 				var stream = await session.Events.FetchForWriting<WishlistView>(current.Id, cancellationToken);
-				if (stream.Aggregate?.FindCurrent(itemId) is null) return TypedResults.NotFound();
+				if (stream.Aggregate?.FindCurrent(itemId) is not { } existing) return TypedResults.NotFound();
 
 				var edited = new ItemEdited(
-					itemId, req.Name.Trim(), Clean(req.Link), req.Price, Clean(req.Notes), req.ReallyWant, req.Quantity, req.GoodForGroupGift);
+					itemId, req.Name.Trim(), Clean(req.Link), req.Price, Clean(req.Notes), req.ReallyWant,
+					req.Quantity ?? existing.Quantity, req.GoodForGroupGift ?? existing.GoodForGroupGift);
 				stream.AppendOne(edited);
 				await session.SaveChangesAsync(cancellationToken);
 
-				return TypedResults.Ok(ToOwn(stream.Aggregate.Apply(edited).FindCurrent(itemId)!));
+				return TypedResults.Ok(ToOwn(stream.Aggregate!.Apply(edited).FindCurrent(itemId)!));
 			});
 
 			mine.MapDelete("/items/{itemId:guid}", async Task<Results<NoContent, NotFound>> (
@@ -318,7 +320,7 @@ internal static class WishlistsApi
 				[FromRoute] Guid itemId,
 				CancellationToken cancellationToken
 			) => ChangeMarksAsync(user, session, id, itemId, currentOnly: true, cancellationToken, (purchases, wishlistItem, memberId) =>
-				Free(purchases, wishlistItem) ? [new ItemMarkedBought(itemId, memberId)] : null));
+				purchases.HasFreeCopy(wishlistItem) ? [new ItemMarkedBought(itemId, memberId)] : null));
 
 			item.MapDelete("/bought", (
 				ClaimsPrincipal user,
@@ -327,7 +329,7 @@ internal static class WishlistsApi
 				[FromRoute] Guid itemId,
 				CancellationToken cancellationToken
 			) => ChangeMarksAsync(user, session, id, itemId, currentOnly: false, cancellationToken, (purchases, _, memberId) =>
-				HoldsSolo(purchases, itemId, memberId) ? [new ItemUnmarked(itemId, memberId)] : []));
+				purchases.HoldsSolo(itemId, memberId) ? [new ItemUnmarked(itemId, memberId)] : []));
 
 			item.MapPost("/group-gifts", (
 				ClaimsPrincipal user,
@@ -338,9 +340,9 @@ internal static class WishlistsApi
 				CancellationToken cancellationToken
 			) => ChangeMarksAsync(user, session, id, itemId, currentOnly: true, cancellationToken, (purchases, wishlistItem, memberId) => {
 				var started = new GroupGiftStarted(itemId, Guid.CreateVersion7(), memberId);
-				if (!req.FromMine) return Free(purchases, wishlistItem) ? [started] : null;
+				if (!req.FromMine) return purchases.HasFreeCopy(wishlistItem) ? [started] : null;
 				// Opening my copy to others swaps it for a group gift in one save, so the copy never counts as free.
-				return HoldsSolo(purchases, itemId, memberId) ? [new ItemUnmarked(itemId, memberId), started] : null;
+				return purchases.HoldsSolo(itemId, memberId) ? [new ItemUnmarked(itemId, memberId), started] : null;
 			}));
 
 			item.MapPut("/group-gifts/{groupGiftId:guid}", (
@@ -397,12 +399,6 @@ internal static class WishlistsApi
 		await session.SaveChangesAsync(cancellationToken);
 		return TypedResults.NoContent();
 	}
-
-	/// <summary>Whether the item has a copy nobody took yet.</summary>
-	private static bool Free(PurchasesView purchases, WishlistItem item) => purchases.CopiesOf(item.Id).Count() < item.Quantity;
-
-	private static bool HoldsSolo(PurchasesView purchases, Guid itemId, Guid memberId) =>
-		purchases.CopiesOf(itemId).Any(x => x.IsSoloOf(memberId));
 
 	private static async Task<Dictionary<Guid, string>> NamesAsync(IQuerySession session, CancellationToken cancellationToken) =>
 		(await session.Query<MemberView>().ToListAsync(cancellationToken)).ToDictionary(x => x.Id, x => x.DisplayName);

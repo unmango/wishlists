@@ -23,7 +23,7 @@ function note(item: MyPurchase, ownerName: string) {
 
 export function Buying() {
   const { data, error, isLoading } = useMyPurchases();
-  // Group gifts stay out of the total: the app tracks who chips in, not how much.
+  // The total leaves out group gifts: the app tracks who chips in, not how much.
   const total = data?.reduce((sum, p) => sum + (p.groupGiftId ? 0 : (toNumber(p.price) ?? 0)), 0) ?? 0;
   const count = data?.length ?? 0;
   const eyebrow = data

@@ -3,7 +3,10 @@ namespace UnMango.Wishlists.Api.Domain;
 // Bought marks have their own stream so reading a wishlist for its owner never loads them.
 public sealed record PurchasesOpened(Guid PurchasesId, Guid WishlistId);
 
-/// <summary>A gift-giver took one copy of the item for themselves. Marking again takes another copy.</summary>
+/// <summary>
+/// A gift-giver took one copy of the item for themselves. Marking again takes another copy.
+/// Releases before quantities stored at most one per item, so each of those rebuilds as the item's only copy.
+/// </summary>
 public sealed record ItemMarkedBought(Guid ItemId, Guid BuyerId);
 
 /// <summary>A gift-giver gave back one copy they took for themselves.</summary>
@@ -26,6 +29,11 @@ public sealed record TakenCopy(Guid ItemId, Guid? GroupGiftId, IReadOnlyList<Gui
 public sealed record PurchasesView(Guid Id, Guid WishlistId, IReadOnlyList<TakenCopy> Copies)
 {
 	public IEnumerable<TakenCopy> CopiesOf(Guid itemId) => Copies.Where(x => x.ItemId == itemId);
+
+	/// <summary>Whether the item has a copy nobody took yet.</summary>
+	public bool HasFreeCopy(WishlistItem item) => CopiesOf(item.Id).Count() < item.Quantity;
+
+	public bool HoldsSolo(Guid itemId, Guid memberId) => CopiesOf(itemId).Any(x => x.IsSoloOf(memberId));
 
 	public TakenCopy? GroupGift(Guid groupGiftId) => Copies.FirstOrDefault(x => x.GroupGiftId == groupGiftId);
 

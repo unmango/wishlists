@@ -42,7 +42,7 @@ function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
             onClick={() => act({ kind: 'leave', groupGiftId })}
             className={chip}
           >
-            Leave
+            Leave it
           </button>
         )}
         {!mine && canChipIn && (
@@ -74,7 +74,7 @@ function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
           onClick={() => act({ kind: 'start', fromMine: true })}
           className={chip}
         >
-          Open to others
+          Open it to others
         </button>
       )}
       <button type='button' disabled={busy} onClick={() => act({ kind: 'unmark' })} className={chip}>

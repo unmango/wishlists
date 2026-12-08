@@ -27,10 +27,10 @@ describe('copyState', () => {
     expect(copyState(item(2, [solo('bob'), solo(me)]), me)).toMatchObject({ taken: 2, free: false });
   });
 
-  test('tells holders the owner wants fewer once the owner lowers the quantity below the taken copies', () => {
+  test('tells only the holders of the extra copies that the owner wants fewer', () => {
     const copies = [solo('bob'), { groupGiftId: 'g', givers: [{ id: me, name: me }] }];
     expect(copyState(item(1, copies), me).wantsFewer).toBe(true);
-    expect(copyState(item(1, copies), 'cy').wantsFewer).toBe(false);
+    expect(copyState(item(1, copies), 'bob').wantsFewer).toBe(false);
     expect(copyState(item(2, copies), me).wantsFewer).toBe(false);
   });
 

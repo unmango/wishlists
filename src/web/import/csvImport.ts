@@ -169,16 +169,7 @@ export function planImport(rows: ImportRow[], existing: { name: string; link?: s
 export function importRequest(plan: PlannedRow[]): ItemRequest[] {
   return plan
     .filter(row => row.status === 'add')
-    // The file has no quantity column yet, so each item wants one copy.
-    .map(({ name, link, price, notes, reallyWant }) => ({
-      name: name.trim(),
-      link,
-      price,
-      notes,
-      reallyWant,
-      quantity: 1,
-      goodForGroupGift: false,
-    }));
+    .map(({ name, link, price, notes, reallyWant }) => ({ name: name.trim(), link, price, notes, reallyWant }));
 }
 
 /** A file the owner picked: its items, or why it can't be imported. */

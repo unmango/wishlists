@@ -4,14 +4,16 @@ public sealed record Me(Guid Id, string Email, string DisplayName, string? Avata
 
 public sealed record Member(Guid Id, string DisplayName, string? AvatarUrl, Guid WishlistId, int ItemCount, int ReallyWantCount);
 
+/// <summary>An item the owner saves.</summary>
+/// <param name="Quantity">Defaults to one, or to the item's current quantity on an edit, for phones still on an older release.</param>
 public sealed record ItemRequest(
 	string Name,
 	string? Link,
 	decimal? Price,
 	string? Notes,
 	bool ReallyWant,
-	int Quantity = 1,
-	bool GoodForGroupGift = false);
+	int? Quantity = null,
+	bool? GoodForGroupGift = null);
 
 /// <summary>Takes a free copy for a group gift, or with <paramref name="FromMine" /> opens a copy I marked bought to others.</summary>
 public sealed record StartGroupGift(bool FromMine = false);

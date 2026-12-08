@@ -778,13 +778,9 @@ export interface components {
             price: null | number | string;
             notes: null | string;
             reallyWant: boolean;
-            /**
-             * Format: int32
-             * @default 1
-             */
-            quantity: number | string;
-            /** @default false */
-            goodForGroupGift: boolean;
+            /** Format: int32 */
+            quantity?: null | number | string;
+            goodForGroupGift?: null | boolean;
         };
         Me: {
             /** Format: uuid */
