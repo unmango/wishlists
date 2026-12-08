@@ -10,6 +10,7 @@ export type OwnWishlist = components['schemas']['OwnWishlist'];
 export type OwnItem = components['schemas']['OwnItem'];
 export type GiftWishlist = components['schemas']['GiftWishlist'];
 export type GiftItem = components['schemas']['GiftItem'];
+export type GiftCopy = components['schemas']['GiftCopy'];
 export type ItemRequest = components['schemas']['ItemRequest'];
 export type MyPurchase = components['schemas']['MyPurchase'];
 export type ImportResult = components['schemas']['ImportResult'];

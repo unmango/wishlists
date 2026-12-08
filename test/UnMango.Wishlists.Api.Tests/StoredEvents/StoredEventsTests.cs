@@ -27,6 +27,9 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 	private static readonly Guid Socks = Guid.Parse("0195a000-0000-7000-8000-0000000000c1");
 	private static readonly Guid Hat = Guid.Parse("0195a000-0000-7000-8000-0000000000c2");
 	private static readonly Guid Scarf = Guid.Parse("0195a000-0000-7000-8000-0000000000c3");
+	private static readonly Guid BoardGame = Guid.Parse("0195a000-0000-7000-8000-0000000000c4");
+	private static readonly Guid Cy = Guid.Parse("0195a000-0000-7000-8000-00000000c001");
+	private static readonly Guid GroupGift = Guid.Parse("0195a000-0000-7000-8000-0000000000d1");
 
 	private static readonly JsonSerializerOptions Readable = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 	private static readonly StoredStream[] Streams = Load();
@@ -67,14 +70,19 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 		Assert.NotNull(wishlist);
 		Assert.Equal((Ada, "Ada's winter list", AdaPurchases), (wishlist.OwnerId, wishlist.Name, wishlist.PurchasesId));
 		Assert.Equal<WishlistItem>([
+			new(BoardGame, "Board game", null, 60m, null, false, Quantity: 3, GoodForGroupGift: true),
 			new(Socks, "Socks", "https://shop.example.com/socks", 12.50m, "Wool, size L", true, ThumbnailUrl: "https://cdn.example.com/socks.png"),
-			new(Scarf, "Scarf", null, null, null, false),
+			new(Scarf, "Scarf", null, null, null, false, Quantity: 2),
 			new(Hat, "Wool hat", "https://shop.example.com/hat", 20m, "Grey", true, Removed: true),
 		], wishlist.Items);
 
 		Assert.NotNull(purchases);
 		Assert.Equal(AdaWishlist, purchases.WishlistId);
-		Assert.Equal(new Dictionary<Guid, Guid> { [Socks] = Bob }, purchases.Buyers);
+		// Marks from before quantities each hold one copy.
+		Assert.Equal(
+			[(Socks, null, [Bob]), (BoardGame, GroupGift, [Bob, Cy])],
+			purchases.Copies.Select(x => (x.ItemId, x.GroupGiftId, x.MemberIds.ToArray())).ToArray(),
+			(x, y) => x.ItemId == y.ItemId && x.GroupGiftId == y.GroupGiftId && x.Item3.SequenceEqual(y.Item3));
 	}
 
 	public static TheoryData<string> EventTypes() => new(AppliedEventTypes().Select(x => x.Name));

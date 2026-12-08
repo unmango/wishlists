@@ -594,10 +594,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/wishlists/{id}/items/{itemId}/group-gifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StartGroupGift"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishlists/{id}/items/{itemId}/group-gifts/{groupGiftId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                    groupGiftId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                    groupGiftId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        GiftCopy: {
+            /** Format: uuid */
+            groupGiftId: null | string;
+            givers: components["schemas"]["Giver"][];
+        };
         GiftItem: {
             /** Format: uuid */
             id: string;
@@ -608,10 +732,11 @@ export interface components {
             notes: null | string;
             reallyWant: boolean;
             removedByOwner: boolean;
-            /** Format: uuid */
-            boughtBy: null | string;
-            boughtByName: null | string;
             thumbnail: null | string;
+            /** Format: int32 */
+            quantity: number | string;
+            goodForGroupGift: boolean;
+            copies: components["schemas"]["GiftCopy"][];
         };
         GiftWishlist: {
             /** Format: uuid */
@@ -621,6 +746,11 @@ export interface components {
             ownerId: string;
             ownerName: string;
             items: components["schemas"]["GiftItem"][];
+        };
+        Giver: {
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         HttpValidationProblemDetails: {
             type?: null | string;
@@ -648,6 +778,13 @@ export interface components {
             price: null | number | string;
             notes: null | string;
             reallyWant: boolean;
+            /**
+             * Format: int32
+             * @default 1
+             */
+            quantity: number | string;
+            /** @default false */
+            goodForGroupGift: boolean;
         };
         Me: {
             /** Format: uuid */
@@ -684,6 +821,10 @@ export interface components {
             price: null | number | string;
             removedByOwner: boolean;
             thumbnail: null | string;
+            /** Format: uuid */
+            groupGiftId: null | string;
+            others: string[];
+            ownerWantsFewer: boolean;
         };
         OwnItem: {
             /** Format: uuid */
@@ -695,6 +836,9 @@ export interface components {
             notes: null | string;
             reallyWant: boolean;
             thumbnail: null | string;
+            /** Format: int32 */
+            quantity: number | string;
+            goodForGroupGift: boolean;
         };
         OwnWishlist: {
             /** Format: uuid */
@@ -707,6 +851,10 @@ export interface components {
         };
         ReorderRequest: {
             itemIds: string[];
+        };
+        StartGroupGift: {
+            /** @default false */
+            fromMine: boolean;
         };
     };
     responses: never;

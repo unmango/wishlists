@@ -142,7 +142,7 @@ public sealed class ImportApiTests(AppFixture app)
 		Assert.DoesNotContain("bought", body, StringComparison.OrdinalIgnoreCase);
 		Assert.DoesNotContain(bobId.ToString(), body);
 		var seenByBob = await bob.GetFromJsonAsync<GiftWishlist>($"/api/wishlists/{adaList}", Ct);
-		Assert.Equal(bobId, seenByBob!.Items.Single(x => x.Id == socks.Id).BoughtBy);
+		Assert.Equal(bobId, seenByBob!.Items.Single(x => x.Id == socks.Id).Copies.Single().Givers.Single().Id);
 		Assert.Equal(2, seenByBob.Items.Count);
 	}
 

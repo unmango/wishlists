@@ -4,12 +4,28 @@ import { toNumber } from '../format';
 import { cleanPrice, isPlainPrice, isWebLink, itemLimits } from '../itemRules';
 
 /** What the item form's inputs hold, all as typed. */
-export type ItemFields = { name: string; link: string; price: string; notes: string; reallyWant: boolean };
+export type ItemFields = {
+  name: string;
+  link: string;
+  price: string;
+  notes: string;
+  reallyWant: boolean;
+  quantity: string;
+  goodForGroupGift: boolean;
+};
 
 /** One message per field, plus `form` for anything that isn't about a single field. */
 export type ItemErrors = Partial<Record<keyof ItemFields | 'form', string>>;
 
-const fieldNames = ['name', 'link', 'price', 'notes', 'reallyWant'] as const satisfies (keyof ItemFields)[];
+const fieldNames = [
+  'name',
+  'link',
+  'price',
+  'notes',
+  'reallyWant',
+  'quantity',
+  'goodForGroupGift',
+] as const satisfies (keyof ItemFields)[];
 
 /** Turns what was typed into an ItemRequest. Mirrors the API's own checks so most mistakes never leave the phone. */
 export const itemSchema = z.object({
@@ -26,9 +42,26 @@ export const itemSchema = z.object({
     .transform(v => (v === '' ? null : Number(v))),
   notes: z.string().trim().max(itemLimits.notes, 'Keep notes under 2,000 characters.').transform(v => v || null),
   reallyWant: z.boolean(),
+  quantity: z
+    .string()
+    .trim()
+    .refine(
+      v => /^\d{1,2}$/.test(v) && Number(v) >= 1 && Number(v) <= itemLimits.quantity,
+      'Enter a number from 1 to 99.',
+    )
+    .transform(Number),
+  goodForGroupGift: z.boolean(),
 }) satisfies z.ZodType<ItemRequest, ItemFields>;
 
-export const emptyFields: ItemFields = { name: '', link: '', price: '', notes: '', reallyWant: false };
+export const emptyFields: ItemFields = {
+  name: '',
+  link: '',
+  price: '',
+  notes: '',
+  reallyWant: false,
+  quantity: '1',
+  goodForGroupGift: false,
+};
 
 export function fieldsFrom(item: OwnItem | null): ItemFields {
   if (!item) return emptyFields;
@@ -39,6 +72,8 @@ export function fieldsFrom(item: OwnItem | null): ItemFields {
     price: price === undefined ? '' : String(price),
     notes: item.notes ?? '',
     reallyWant: item.reallyWant,
+    quantity: String(toNumber(item.quantity) ?? 1),
+    goodForGroupGift: item.goodForGroupGift,
   };
 }
 

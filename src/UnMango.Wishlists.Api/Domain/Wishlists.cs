@@ -10,6 +10,7 @@ public sealed record WishlistRenamed(string Name);
 /// The item's place in the order, counting every stored item (removed ones too) from 0 at the top.
 /// Items that older releases stored have none, and applying them puts them at the bottom, so old wishlists keep oldest-first.
 /// </param>
+/// <param name="Quantity">How many copies the owner wants. Items that older releases stored have none, so they want one.</param>
 public sealed record ItemAdded(
 	Guid ItemId,
 	string Name,
@@ -17,7 +18,9 @@ public sealed record ItemAdded(
 	decimal? Price,
 	string? Notes,
 	bool ReallyWant,
-	int? Position = null);
+	int? Position = null,
+	int Quantity = 1,
+	bool GoodForGroupGift = false);
 
 public sealed record ItemEdited(
 	Guid ItemId,
@@ -25,7 +28,9 @@ public sealed record ItemEdited(
 	string? Link,
 	decimal? Price,
 	string? Notes,
-	bool ReallyWant);
+	bool ReallyWant,
+	int Quantity = 1,
+	bool GoodForGroupGift = false);
 
 public sealed record ItemRemoved(Guid ItemId);
 
@@ -46,7 +51,15 @@ public sealed record WishlistItem(
 	string? Notes,
 	bool ReallyWant,
 	bool Removed = false,
-	string? ThumbnailUrl = null);
+	string? ThumbnailUrl = null,
+	int Quantity = 1,
+	bool GoodForGroupGift = false)
+{
+	public static WishlistItem From(ItemAdded e) => new(e.ItemId, e.Name, e.Link, e.Price, e.Notes, e.ReallyWant) {
+		Quantity = e.Quantity,
+		GoodForGroupGift = e.GoodForGroupGift,
+	};
+}
 
 public sealed record WishlistView(
 	Guid Id,
@@ -70,7 +83,7 @@ public sealed record WishlistView(
 	public WishlistView Apply(WishlistRenamed e) => this with { Name = e.Name };
 
 	public WishlistView Apply(ItemAdded e) {
-		var item = new WishlistItem(e.ItemId, e.Name, e.Link, e.Price, e.Notes, e.ReallyWant);
+		var item = WishlistItem.From(e);
 		var index = Math.Clamp(e.Position ?? Items.Count, 0, Items.Count);
 		return this with { Items = [..Items.Take(index), item, ..Items.Skip(index)] };
 	}
@@ -102,6 +115,8 @@ public sealed record WishlistView(
 					Price = e.Price,
 					Notes = e.Notes,
 					ReallyWant = e.ReallyWant,
+					Quantity = e.Quantity,
+					GoodForGroupGift = e.GoodForGroupGift,
 					// The thumbnail belongs to the link: a new or cleared link takes it away.
 					ThumbnailUrl = x.Link == e.Link ? x.ThumbnailUrl : null,
 				}

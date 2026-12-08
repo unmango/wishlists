@@ -1,4 +1,4 @@
-import { faStar } from '@fortawesome/free-solid-svg-icons';
+import { faPeopleGroup, faStar } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type FormEvent, useId, useState } from 'react';
 import type { OwnItem } from '../api';
@@ -46,7 +46,7 @@ function ItemForm({ item, titleId, onDone }: { item: OwnItem | null; titleId: st
       const found = validationErrors(result.error);
       setInvalid(found);
       // Move to the first bad field so screen readers announce its error.
-      const first = (['name', 'link', 'price', 'notes'] as const).find(f => found[f]);
+      const first = (['name', 'link', 'price', 'quantity', 'notes'] as const).find(f => found[f]);
       if (first) (e.currentTarget as HTMLFormElement).querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
     }
@@ -125,18 +125,33 @@ function ItemForm({ item, titleId, onDone }: { item: OwnItem | null; titleId: st
         {errors.link && <span id={`${errorId}-link`} className='text-danger'>{errors.link}</span>}
       </label>
 
-      <label className='flex flex-col gap-1.5 text-[13px] font-medium text-soft'>
-        Price (optional)
-        <input
-          {...described('price')}
-          className={input('price')}
-          inputMode='decimal'
-          value={fields.price}
-          onChange={e => set('price', e.target.value)}
-          placeholder='$0.00'
-        />
-        {errors.price && <span id={`${errorId}-price`} className='text-danger'>{errors.price}</span>}
-      </label>
+      <div className='flex gap-3'>
+        <label className='flex flex-1 flex-col gap-1.5 text-[13px] font-medium text-soft'>
+          Price (optional)
+          <input
+            {...described('price')}
+            className={input('price')}
+            inputMode='decimal'
+            value={fields.price}
+            onChange={e => set('price', e.target.value)}
+            placeholder='$0.00'
+          />
+          {errors.price && <span id={`${errorId}-price`} className='text-danger'>{errors.price}</span>}
+        </label>
+
+        <label className='flex w-28 flex-col gap-1.5 text-[13px] font-medium text-soft'>
+          How many?
+          <input
+            {...described('quantity')}
+            className={input('quantity')}
+            inputMode='numeric'
+            value={fields.quantity}
+            onChange={e => set('quantity', e.target.value)}
+            maxLength={2}
+          />
+          {errors.quantity && <span id={`${errorId}-quantity`} className='text-danger'>{errors.quantity}</span>}
+        </label>
+      </div>
 
       <label className='flex flex-col gap-1.5 text-[13px] font-medium text-soft'>
         Notes (optional)
@@ -166,6 +181,22 @@ function ItemForm({ item, titleId, onDone }: { item: OwnItem | null; titleId: st
           aria-hidden='true'
         />
         I really want this
+      </button>
+
+      <button
+        type='button'
+        aria-pressed={fields.goodForGroupGift}
+        onClick={() => set('goodForGroupGift', !fields.goodForGroupGift)}
+        className={`flex h-13 items-center gap-2.5 rounded-xl border px-3.5 text-left text-base ${
+          fields.goodForGroupGift ? 'border-primary bg-chip' : 'border-field bg-card'
+        }`}
+      >
+        <FontAwesomeIcon
+          icon={faPeopleGroup}
+          className={`text-lg ${fields.goodForGroupGift ? 'text-primary' : 'text-field'}`}
+          aria-hidden='true'
+        />
+        Good for a group gift
       </button>
 
       {item && (

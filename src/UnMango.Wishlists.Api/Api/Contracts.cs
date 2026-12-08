@@ -4,7 +4,17 @@ public sealed record Me(Guid Id, string Email, string DisplayName, string? Avata
 
 public sealed record Member(Guid Id, string DisplayName, string? AvatarUrl, Guid WishlistId, int ItemCount, int ReallyWantCount);
 
-public sealed record ItemRequest(string Name, string? Link, decimal? Price, string? Notes, bool ReallyWant);
+public sealed record ItemRequest(
+	string Name,
+	string? Link,
+	decimal? Price,
+	string? Notes,
+	bool ReallyWant,
+	int Quantity = 1,
+	bool GoodForGroupGift = false);
+
+/// <summary>Takes a free copy for a group gift, or with <paramref name="FromMine" /> opens a copy I marked bought to others.</summary>
+public sealed record StartGroupGift(bool FromMine = false);
 
 public sealed record RenameWishlist(string Name);
 
@@ -19,7 +29,16 @@ public sealed record ImportResult(IReadOnlyList<OwnItem> Added, int Skipped);
 
 /// <summary>An item as its owner sees it. Deliberately has no bought fields.</summary>
 /// <param name="Thumbnail">Path to the item's thumbnail image, when one was found from its link.</param>
-public sealed record OwnItem(Guid Id, string Name, string? Link, decimal? Price, string? Notes, bool ReallyWant, string? Thumbnail);
+public sealed record OwnItem(
+	Guid Id,
+	string Name,
+	string? Link,
+	decimal? Price,
+	string? Notes,
+	bool ReallyWant,
+	string? Thumbnail,
+	int Quantity,
+	bool GoodForGroupGift);
 
 /// <summary>A wishlist as its owner sees it. Deliberately has no bought fields.</summary>
 public sealed record OwnWishlist(Guid Id, string Name, IReadOnlyList<OwnItem> Items);
@@ -33,9 +52,15 @@ public sealed record GiftItem(
 	string? Notes,
 	bool ReallyWant,
 	bool RemovedByOwner,
-	Guid? BoughtBy,
-	string? BoughtByName,
-	string? Thumbnail);
+	string? Thumbnail,
+	int Quantity,
+	bool GoodForGroupGift,
+	IReadOnlyList<GiftCopy> Copies);
+
+/// <summary>A taken copy: one gift-giver's, or a group gift's when it has a <paramref name="GroupGiftId" />.</summary>
+public sealed record GiftCopy(Guid? GroupGiftId, IReadOnlyList<Giver> Givers);
+
+public sealed record Giver(Guid Id, string Name);
 
 /// <summary>A wishlist as a gift-giver sees it.</summary>
 public sealed record GiftWishlist(
@@ -45,7 +70,9 @@ public sealed record GiftWishlist(
 	string OwnerName,
 	IReadOnlyList<GiftItem> Items);
 
-/// <summary>An item the signed-in member has marked bought on someone else's list.</summary>
+/// <summary>A copy the signed-in member took on someone else's list, alone or in a group gift.</summary>
+/// <param name="Others">Everyone else in the group gift.</param>
+/// <param name="OwnerWantsFewer">The owner lowered the quantity below the copies gift-givers took.</param>
 public sealed record MyPurchase(
 	Guid WishlistId,
 	Guid OwnerId,
@@ -55,4 +82,7 @@ public sealed record MyPurchase(
 	string? Link,
 	decimal? Price,
 	bool RemovedByOwner,
-	string? Thumbnail);
+	string? Thumbnail,
+	Guid? GroupGiftId,
+	IReadOnlyList<string> Others,
+	bool OwnerWantsFewer);
