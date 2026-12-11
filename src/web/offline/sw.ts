@@ -8,15 +8,8 @@ declare const self: ServiceWorkerGlobalScope;
 const shellCache = 'wishlists-shell';
 const savedCache = 'wishlists-saved';
 const statusPage = '/api/status-page';
-const shellExtras = [
-  '/manifest.webmanifest',
-  '/favicon.svg',
-  '/apple-touch-icon.png',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/maskable-512.png',
-  statusPage,
-];
+const icons = ['icon-192', 'icon-512', 'maskable-512'].map(x => `/icons/${x}.png`);
+const shellExtras = ['/manifest.webmanifest', '/favicon.svg', '/apple-touch-icon.png', statusPage, ...icons];
 
 const assetsIn = (html: string) => [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(m => m[1]!);
 
@@ -32,17 +25,13 @@ async function keepShell(page: Response) {
   }
 }
 
-async function keepExtras() {
-  const cache = await caches.open(shellCache);
-  // The app works without any of these, so one failure here doesn't stop the install.
-  await Promise.all(shellExtras.map(url => cache.add(url).catch(() => undefined)));
-}
-
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const page = await fetch('/', { cache: 'no-cache' });
     if (!page.ok) throw new Error(`Couldn’t fetch the app shell (${page.status}).`);
-    await Promise.all([keepShell(page), keepExtras()]);
+    const cache = await caches.open(shellCache);
+    // The app works without any of the extras, so one failure there doesn't stop the install.
+    await Promise.all([keepShell(page), ...shellExtras.map(url => cache.add(url).catch(() => undefined))]);
     await self.skipWaiting();
   })());
 });
@@ -83,7 +72,7 @@ async function asset(request: Request) {
   const hit = await caches.match(request);
   if (hit) return hit;
   const response = await fetch(request);
-  if (response.ok) await (await caches.open(shellCache)).put(request, response.clone());
+  if (response.ok) await keep(shellCache, request, response.clone());
   return response;
 }
 
@@ -92,14 +81,13 @@ async function save(path: string, response: Response) {
   await (await caches.open(savedCache)).put(path, Response.json(body));
 }
 
-async function keep(cacheName: string, key: string, response: Response) {
+async function keep(cacheName: string, key: RequestInfo, response: Response) {
   await (await caches.open(cacheName)).put(key, response);
 }
 
 function api(event: FetchEvent, path: string) {
   return orCached(event.request, path, response => {
     if (response.ok && keeps(path)) event.waitUntil(save(path, response.clone()));
-    if (response.ok && path === statusPage) event.waitUntil(keep(shellCache, path, response.clone()));
     // A lost session means the saved copy may belong to someone else.
     if (response.status === 401 && path === '/api/me') event.waitUntil(caches.delete(savedCache));
   });
@@ -124,10 +112,9 @@ self.addEventListener('fetch', event => {
 
   if (request.mode === 'navigate' && url.pathname === '/') event.respondWith(page(event));
   else if (url.pathname.startsWith('/assets/')) event.respondWith(asset(request));
-  else if (url.pathname.startsWith('/api/')) event.respondWith(api(event, url.pathname));
   else if (shellExtras.includes(url.pathname)) {
     event.respondWith(
       orCached(request, url.pathname, r => r.ok && event.waitUntil(keep(shellCache, url.pathname, r.clone()))),
     );
-  }
+  } else if (url.pathname.startsWith('/api/')) event.respondWith(api(event, url.pathname));
 });

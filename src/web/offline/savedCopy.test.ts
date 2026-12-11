@@ -33,17 +33,11 @@ const theirList: GiftWishlist = {
 };
 
 describe('savedCopyOf', () => {
-  test('strips every bought mark and group gift from someone else’s wishlist', () => {
+  test('strips every bought mark and group gift, and the items the owner removed, from someone else’s wishlist', () => {
     const saved = savedCopyOf('/api/wishlists/0b6f7c1e-2a8e-4c1e-9d6a-1f2e3d4c5b6a', theirList) as GiftWishlist;
 
-    expect(saved.items.map(x => x.copies)).toEqual([[], [], []]);
+    expect(saved.items.map(x => [x.id, x.copies])).toEqual([['bought', []], ['group', []], ['free', []]]);
     expect(JSON.stringify(saved)).not.toContain('Ada');
-  });
-
-  test('drops items the owner removed, since only marks keep them visible', () => {
-    const saved = savedCopyOf('/api/wishlists/0b6f7c1e-2a8e-4c1e-9d6a-1f2e3d4c5b6a', theirList) as GiftWishlist;
-
-    expect(saved.items.map(x => x.id)).toEqual(['bought', 'group', 'free']);
   });
 
   test('keeps who’s signed in, the member list and my own wishlist as they are', () => {
