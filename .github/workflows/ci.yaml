@@ -13,6 +13,26 @@ permissions:
   packages: write
 
 jobs:
+  nix:
+    uses: unmango/ci/.github/workflows/nix-ci.yml@755d205a856dd8a1a0b43c818a9e2b7ca21cd23f
+    permissions:
+      checks: read
+      contents: read
+      pull-requests: write
+      statuses: read
+    secrets:
+      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
+  required:
+    needs: [nix, api, web, docker, helm, dprint]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success" or .result == "skipped")' <<<"$NEEDS"
+
   api:
     runs-on: ubuntu-latest
     env:
@@ -49,7 +69,7 @@ jobs:
       - run: nix shell --inputs-from . nixpkgs#bun --command bun test
       - run: nix shell --inputs-from . nixpkgs#bun --command bun run build
 
-  nix:
+  flake-check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
