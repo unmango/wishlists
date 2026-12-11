@@ -19,6 +19,11 @@ export function useWishlist(id: string) {
   return useQuery('/api/wishlists/{id}', { params: { path: { id } } });
 }
 
-export function useMyPurchases() {
-  return useQuery('/api/purchases/mine');
+/** With skip, makes no request: the app skips it while it shows the saved copy, which never holds my purchases. */
+export function useMyPurchases(skip = false) {
+  return useQuery('/api/purchases/mine', skip ? null : undefined);
+}
+
+export function useStatusPage() {
+  return useQuery('/api/status-page');
 }

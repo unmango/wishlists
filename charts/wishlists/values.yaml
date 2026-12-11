@@ -74,6 +74,11 @@ app:
   # CIDRs of the proxies in front of the app (for example the cluster's pod network).
   # The app trusts X-Forwarded-For and X-Forwarded-Proto only from these. Empty trusts any peer.
   knownNetworks: []
+  # The status page (Gatus) that the app links to when Wishlists is down, and the key of its Wishlists
+  # endpoint, for the health badge. Host it off the cluster that runs Wishlists. Empty leaves both out.
+  statusPage:
+    url: ""
+    endpointKey: ""
 
 # Extra environment variables for the app container.
 extraEnv: []

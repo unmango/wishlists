@@ -88,3 +88,14 @@ public sealed record MyPurchase(
 	Guid? GroupGiftId,
 	IReadOnlyList<string> Others,
 	bool OwnerWantsFewer);
+
+/// <summary>Where members check whether Wishlists is up. Both are null until the maintainer sets one up.</summary>
+/// <param name="Badge">The Gatus health badge for the Wishlists endpoint, a plain SVG image.</param>
+public sealed record StatusPage(string? Url, string? Badge)
+{
+	public static StatusPage From(string? url, string? endpointKey) {
+		if (string.IsNullOrWhiteSpace(url)) return new(null, null);
+		if (string.IsNullOrWhiteSpace(endpointKey)) return new(url, null);
+		return new(url, $"{url.TrimEnd('/')}/api/v1/endpoints/{Uri.EscapeDataString(endpointKey)}/health/badge.svg");
+	}
+}
