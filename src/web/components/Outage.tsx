@@ -32,8 +32,8 @@ export function ReadOnlyBanner({ theirs }: { theirs: boolean }) {
   );
 }
 
-/** Takes the whole screen when Wishlists is down and the phone has no saved copy yet. */
-export function DownPage() {
+/** Fills the whole screen during an outage when the phone has no saved copy yet. */
+export function OutagePage() {
   return (
     <main className='mx-auto flex min-h-svh max-w-md flex-col items-start justify-center gap-4 px-6'>
       <h1 className='m-0 font-display text-[32px] leading-tight font-extrabold tracking-tight'>{outageText}</h1>

@@ -1,7 +1,7 @@
 import { faBagShopping, faGift, faStar, faUsers } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type ReactNode, useState } from 'react';
-import { ApiError, troubleMessage } from '../api';
+import { isTrouble, troubleMessage } from '../api';
 import { href, type Route } from '../hooks';
 
 const tints = ['#0f6e7a', '#c2362c', '#8f5b12', '#6b3f86', '#2f5f9e', '#3d6b2f'];
@@ -76,13 +76,13 @@ export function Loading() {
 
 /** An error, with a Try again button when the server or the network failed, not the member's input. */
 export function ErrorMessage({ error, retry }: { error: unknown; retry?: () => void }) {
-  const trouble = !(error instanceof ApiError) || error.status >= 500;
+  const trouble = isTrouble(error);
   return (
     <div
       role='alert'
       className='mx-4 flex items-center gap-3 rounded-[10px] bg-accent-soft px-4 py-3 text-sm text-danger'
     >
-      <p className='m-0 flex-1'>{trouble ? troubleMessage : error.message}</p>
+      <p className='m-0 flex-1'>{trouble || !(error instanceof Error) ? troubleMessage : error.message}</p>
       {trouble && retry && (
         <button type='button' onClick={retry} className='h-9 shrink-0 rounded-lg bg-card px-3 font-medium text-ink'>
           Try again

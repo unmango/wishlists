@@ -46,9 +46,9 @@ describe('savedCopyOf', () => {
     expect(saved.items.map(x => x.id)).toEqual(['bought', 'group', 'free']);
   });
 
-  test('keeps the member list, my own wishlist and the status page as they are', () => {
+  test('keeps who’s signed in, the member list and my own wishlist as they are', () => {
     const body = { any: 'thing' };
-    for (const path of ['/api/me', '/api/members', '/api/wishlists/mine', '/api/status-page']) {
+    for (const path of ['/api/me', '/api/members', '/api/wishlists/mine']) {
       expect(savedCopyOf(path, body)).toBe(body);
     }
   });

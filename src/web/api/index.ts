@@ -20,6 +20,9 @@ export type StatusPage = components['schemas']['StatusPage'];
 /** What members see when the server or the network fails them. */
 export const troubleMessage = 'Wishlists is having trouble right now.';
 
+/** True when the server or the network failed, rather than the member's request. */
+export const isTrouble = (error: unknown) => !(error instanceof ApiError) || error.status >= 500;
+
 /** An API call that returned an error. */
 export class ApiError extends Error {
   readonly status: number;

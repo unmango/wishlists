@@ -6,6 +6,8 @@ const listeners = new Set<() => void>();
 
 /** Notes whether the last API answer came from the saved copy or from the server. */
 export function noteResponse(response: Response) {
+  // A 5xx with no saved copy behind it proves nothing about the server, so it leaves the flag as it is.
+  if (response.status >= 500) return;
   const next = response.headers.has('x-saved-copy');
   if (next === fromSavedCopy) return;
   fromSavedCopy = next;

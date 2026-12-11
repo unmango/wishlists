@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { ApiError } from './api';
-import { DownPage, ReadOnlyBanner } from './components/Outage';
+import { isTrouble } from './api';
+import { OutagePage, ReadOnlyBanner } from './components/Outage';
 import { ErrorMessage, Loading, TabBar } from './components/ui';
 import { href, useMe, useRoute } from './hooks';
 import { Buying } from './screens/Buying';
@@ -21,12 +21,12 @@ function App() {
 
   if (isLoading) return <Loading />;
   // Without an answer about who's signed in, the app has no screen to show, so a 5xx or network failure means an outage.
-  if (error) return error instanceof ApiError && error.status < 500 ? <ErrorMessage error={error} /> : <DownPage />;
+  if (error) return isTrouble(error) ? <OutagePage /> : <ErrorMessage error={error} />;
   if (!me) return <SignIn />;
 
   return (
     <>
-      <ReadOnlyBanner theirs={route.name === 'list'} />
+      <ReadOnlyBanner theirs={route.name === 'list' && !ownList} />
       {route.name === 'family' && <Family me={me} />}
       {route.name === 'list' && !ownList && <TheirList key={route.id} id={route.id} me={me} />}
       {route.name === 'mine' && <MyList />}

@@ -20,7 +20,7 @@ internal static class WishlistsApi
 	extension(IEndpointRouteBuilder endpoints)
 	{
 		public void MapWishlistsApi() {
-			// The down page needs it before anyone signs in.
+			// The outage page needs it before anyone signs in.
 			endpoints.MapGet("/status-page", (IConfiguration configuration) => TypedResults.Ok(StatusPage.From(
 				configuration["StatusPage:Url"],
 				configuration["StatusPage:EndpointKey"]))).AllowAnonymous();
