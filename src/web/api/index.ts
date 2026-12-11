@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from 'openapi-fetch';
 import { createMutateHook, createQueryHook } from 'swr-openapi';
+import { noteResponse } from '../offline/readOnly';
 import type { components, paths } from './schema';
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL || '/';
@@ -14,6 +15,10 @@ export type GiftCopy = components['schemas']['GiftCopy'];
 export type ItemRequest = components['schemas']['ItemRequest'];
 export type MyPurchase = components['schemas']['MyPurchase'];
 export type ImportResult = components['schemas']['ImportResult'];
+export type StatusPage = components['schemas']['StatusPage'];
+
+/** What members see when the server or the network fails them. */
+export const troubleMessage = 'Wishlists is having trouble right now.';
 
 /** An API call that returned an error. */
 export class ApiError extends Error {
@@ -21,7 +26,8 @@ export class ApiError extends Error {
   readonly body: unknown;
 
   constructor(status: number, body: unknown) {
-    super(problemTitle(body) ?? `The server returned an error (${status})`);
+    // A 5xx title only describes the failure to developers, so members get the same plain message for all of them.
+    super(status >= 500 ? troubleMessage : (problemTitle(body) ?? `The server returned an error (${status})`));
     this.status = status;
     this.body = body;
   }
@@ -41,6 +47,7 @@ function problemTitle(body: unknown): string | undefined {
 /** Turns every non-2xx response into a thrown ApiError, so callers only see data. */
 const throwOnError: Middleware = {
   async onResponse({ response }) {
+    noteResponse(response);
     if (response.ok) return undefined;
     const body: unknown = await response.clone().json().catch(() => undefined);
     throw new ApiError(response.status, body);

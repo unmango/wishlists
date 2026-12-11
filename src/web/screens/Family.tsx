@@ -14,7 +14,7 @@ function summary(member: Member): string {
 }
 
 export function Family({ me }: { me: Me }) {
-  const { data, error, isLoading } = useMembers();
+  const { data, error, isLoading, mutate } = useMembers();
   const signOut = useSignOut();
   const others = data?.filter(m => m.id !== me.id) ?? [];
   const firstName = me.displayName.split(' ')[0];
@@ -37,7 +37,7 @@ export function Family({ me }: { me: Me }) {
       </header>
 
       {isLoading && <Loading />}
-      {error && <ErrorMessage error={error} />}
+      {error && <ErrorMessage error={error} retry={() => void mutate()} />}
       {data && others.length === 0 && (
         <p className='px-5 text-muted'>
           No other lists yet. You’ll see each member’s list here once they open the app.

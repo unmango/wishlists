@@ -8,7 +8,7 @@ import { OwnItemSummary } from '../components/OwnItemSummary';
 import { ReorderList } from '../components/ReorderList';
 import { SortMenu } from '../components/SortMenu';
 import { Card, ErrorMessage, Loading, PageHeader, Screen } from '../components/ui';
-import { useMyWishlist, useRenameWishlist, useReorderItems, useSort } from '../hooks';
+import { useMyWishlist, useReadOnly, useRenameWishlist, useReorderItems, useSort } from '../hooks';
 import { type PickedFile, readCsvFile } from '../import/csvImport';
 import { sortItems } from '../sorting/sorts';
 
@@ -56,7 +56,8 @@ function RenameForm({ current, onDone }: { current: string; onDone: () => void }
 }
 
 export function MyList() {
-  const { data, error, isLoading } = useMyWishlist();
+  const { data, error, isLoading, mutate } = useMyWishlist();
+  const readOnly = !!useReadOnly();
   // undefined: sheet closed. null: adding. An item: editing it.
   const [sheetItem, setSheetItem] = useState<OwnItem | null | undefined>(undefined);
   const [renaming, setRenaming] = useState(false);
@@ -90,7 +91,7 @@ export function MyList() {
         <PageHeader
           eyebrow='My list'
           title={data?.name ?? 'My wishlist'}
-          action={data && (
+          action={data && !readOnly && (
             <>
               <button
                 type='button'
@@ -114,7 +115,7 @@ export function MyList() {
       )}
 
       {isLoading && <Loading />}
-      {error && <ErrorMessage error={error} />}
+      {error && <ErrorMessage error={error} retry={() => void mutate()} />}
       {data && data.items.length === 0 && (
         <p className='px-5 text-muted'>
           Your list is empty. Add the first thing you’d like, or import a list you already keep as a CSV file.
@@ -124,7 +125,7 @@ export function MyList() {
       {data && data.items.length > 0 && !reordering && (
         <div className='flex items-center justify-between gap-2 px-3 pb-2'>
           <SortMenu sort={sort} onChange={setSort} ownerName={undefined} />
-          {data.items.length > 1 && (
+          {data.items.length > 1 && !readOnly && (
             <button
               type='button'
               onClick={startReorder}
@@ -155,6 +156,7 @@ export function MyList() {
                   <button
                     type='button'
                     onClick={() => setSheetItem(item)}
+                    disabled={readOnly}
                     className='flex w-full items-center gap-2.5 px-4 py-3.5 text-left text-ink'
                   >
                     <OwnItemSummary item={item} />
@@ -165,13 +167,13 @@ export function MyList() {
           </ul>
         )}
 
-      {data && data.items.length > 0 && !reordering && (
+      {data && data.items.length > 0 && !reordering && !readOnly && (
         <p className='mx-5 mt-3 text-[13px] leading-snug text-muted'>
           You won’t see what’s been bought. Tap an item to edit or remove it.
         </p>
       )}
 
-      {!reordering && (
+      {!reordering && !readOnly && (
         <button
           type='button'
           onClick={() => setSheetItem(null)}

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ApiError, type ItemRequest, type OwnItem } from '../api';
+import { ApiError, type ItemRequest, type OwnItem, troubleMessage } from '../api';
 import { toNumber } from '../format';
 import { cleanPrice, isPlainPrice, isWebLink, itemLimits } from '../itemRules';
 
@@ -84,7 +84,8 @@ export function validationErrors(error: z.ZodError<z.infer<typeof itemSchema>>):
 
 /** Errors from a failed save, with the API's field errors mapped onto the form's fields. */
 export function saveErrors(error: unknown, fallback: string): ItemErrors {
-  if (!(error instanceof ApiError)) return { form: fallback };
+  // The member's input stays in the form, so they can save it again once the server answers.
+  if (!(error instanceof ApiError) || error.status >= 500) return { form: `${troubleMessage} ${fallback}` };
   const fields = error.fieldErrors;
   return {
     form: error.message,

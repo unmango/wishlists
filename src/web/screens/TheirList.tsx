@@ -5,7 +5,7 @@ import { SortMenu } from '../components/SortMenu';
 import { Card, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
 import { copyState } from '../copies';
 import { formatPrice, linkHost } from '../format';
-import { type GiftAction, href, useGiftAction, useSort, useWishlist } from '../hooks';
+import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
 import { sortItems } from '../sorting/sorts';
 
 const firstName = (name: string) => name.split(' ')[0] || 'Someone';
@@ -90,8 +90,10 @@ function ItemRow(
   const action = useGiftAction(wishlistId, item.id);
   const act = (arg: GiftAction) => void action.trigger(arg);
   const busy = action.isMutating;
+  const readOnly = useReadOnly();
   const { quantity, free, progress, wantsFewer } = copyState(item, me.id);
-  const open = free && !item.removedByOwner;
+  // The saved copy holds no marks, so it can't tell which copies are free.
+  const open = free && !item.removedByOwner && !readOnly;
   const host = linkHost(item.link);
 
   return (
@@ -179,7 +181,7 @@ function ItemRow(
 }
 
 export function TheirList({ id, me }: { id: string; me: Me }) {
-  const { data, error, isLoading } = useWishlist(id);
+  const { data, error, isLoading, mutate } = useWishlist(id);
   const ownerName = data?.ownerName.split(' ')[0] ?? '';
   const [sort, setSort] = useSort();
 
@@ -202,7 +204,7 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
       </header>
 
       {isLoading && <Loading />}
-      {error && <ErrorMessage error={error} />}
+      {error && <ErrorMessage error={error} retry={() => void mutate()} />}
       {data && data.items.length === 0 && <p className='px-5 text-muted'>{ownerName} hasn’t added anything yet.</p>}
 
       {data && data.items.length > 0 && (

@@ -1,7 +1,7 @@
 import type { MyPurchase } from '../api';
 import { Card, ErrorMessage, Loading, PageHeader, Screen, Thumbnail } from '../components/ui';
 import { formatPrice, linkHost, toNumber } from '../format';
-import { href, useMyPurchases } from '../hooks';
+import { href, useMyPurchases, useReadOnly } from '../hooks';
 
 function groupByOwner(purchases: MyPurchase[]) {
   const groups = new Map<string, { ownerName: string; wishlistId: string; items: MyPurchase[] }>();
@@ -22,7 +22,8 @@ function note(item: MyPurchase, ownerName: string) {
 }
 
 export function Buying() {
-  const { data, error, isLoading } = useMyPurchases();
+  const readOnly = !!useReadOnly();
+  const { data, error, isLoading, mutate } = useMyPurchases(readOnly);
   // The total leaves out group gifts: the app tracks who chips in, not how much.
   const total = data?.reduce((sum, p) => sum + (p.groupGiftId ? 0 : (toNumber(p.price) ?? 0)), 0) ?? 0;
   const count = data?.length ?? 0;
@@ -35,7 +36,8 @@ export function Buying() {
       <PageHeader eyebrow={eyebrow} title='What I’m buying' />
 
       {isLoading && <Loading />}
-      {error && <ErrorMessage error={error} />}
+      {readOnly && <p className='px-5 text-muted'>Available when you’re back online.</p>}
+      {error && <ErrorMessage error={error} retry={() => void mutate()} />}
       {data && count === 0 && (
         <p className='px-5 text-muted'>Nothing yet. Tap “I’ll get this” on someone’s list to add it here.</p>
       )}
