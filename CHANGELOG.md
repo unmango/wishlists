@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.13](https://github.com/unmango/wishlists/compare/v0.1.12...v0.1.13) (2026-12-12)
+
+
+### Features
+
+* **web:** show items as a grid of cards on wider screens ([#555](https://github.com/unmango/wishlists/issues/555)) ([1409fa4](https://github.com/unmango/wishlists/commit/1409fa4057afcd7255d3d5c8599e4c7007f4c12b))
+
 ## [0.1.12](https://github.com/unmango/wishlists/compare/v0.1.11...v0.1.12) (2026-12-12)
 
 
