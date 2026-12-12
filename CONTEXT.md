@@ -72,6 +72,22 @@ _Avoid_: group item, expensive
 Wishlists added to a phone's home screen, with its own icon and name. It opens without the browser bar.
 _Avoid_: PWA, web app, home screen shortcut
 
+**Outage**:
+A time when phones can't reach Wishlists, or Wishlists can't answer them, through no fault of the member's phone or connection.
+_Avoid_: downtime, server error, crash
+
+**Offline**:
+When the member's own phone has no connection. Not an outage.
+_Avoid_: disconnected, outage (for the phone's side)
+
+**Saved copy**:
+The wishlists a phone last loaded, kept on that phone so members can read them while offline or during an outage. It never holds a bought mark or a group gift, and nobody can change it. Signing out wipes it.
+_Avoid_: cache, offline data, snapshot
+
+**Status page**:
+A page kept off the household's own hardware that shows whether Wishlists is up, and any announcement from the maintainer about an outage.
+_Avoid_: health page, uptime page
+
 **Maintainer**:
 The person who runs the app and the repo, named on GitHub only by their handle.
 
