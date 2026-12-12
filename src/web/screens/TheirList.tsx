@@ -30,8 +30,12 @@ function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
   if (copy.groupGiftId) {
     const groupGiftId = copy.groupGiftId;
     return (
-      <li className='flex items-center gap-2'>
-        <div className={`flex flex-1 items-center gap-1.5 text-sm ${mine ? 'font-medium text-primary' : 'text-muted'}`}>
+      <li className='flex items-center gap-2 md:flex-wrap'>
+        <div
+          className={`flex flex-1 items-center gap-1.5 text-sm md:basis-full ${
+            mine ? 'font-medium text-primary' : 'text-muted'
+          }`}
+        >
           <FontAwesomeIcon icon={faPeopleGroup} aria-hidden='true' />
           Group gift: {names}
         </div>
@@ -62,8 +66,8 @@ function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
   if (!mine) return <li className='text-sm text-muted'>{firstName(copy.givers[0]?.name ?? '')} is getting {label}</li>;
 
   return (
-    <li className='flex items-center gap-2'>
-      <div className='flex flex-1 items-center gap-1.5 text-sm font-medium text-primary'>
+    <li className='flex items-center gap-2 md:flex-wrap'>
+      <div className='flex flex-1 items-center gap-1.5 text-sm font-medium text-primary md:basis-full'>
         <FontAwesomeIcon icon={faCheck} aria-hidden='true' />
         You’re getting {label}
       </div>

@@ -10,11 +10,14 @@ function itemMeta(item: OwnItem): string {
   return parts.join(' · ');
 }
 
-/** One of my items in a row: thumbnail, name, link host or first line of notes, and price. */
-export function OwnItemSummary({ item }: { item: OwnItem }) {
+/**
+ * One of my items in a row: thumbnail, name, link host or first line of notes, and price.
+ * With cardTop, wider screens put the thumbnail across the top of a card, as Thumbnail describes.
+ */
+export function OwnItemSummary({ item, cardTop }: { item: OwnItem; cardTop?: boolean }) {
   return (
     <>
-      <Thumbnail src={item.thumbnail} cardTop />
+      <Thumbnail src={item.thumbnail} cardTop={cardTop} />
       <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
         <div className='flex items-center gap-1.5'>
           {item.reallyWant && <ReallyWantStar label='Really want' />}

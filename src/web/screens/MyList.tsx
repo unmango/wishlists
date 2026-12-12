@@ -159,7 +159,7 @@ export function MyList() {
                     disabled={readOnly}
                     className='flex w-full items-center gap-2.5 px-4 py-3.5 text-left text-ink md:h-full md:flex-wrap md:content-start md:items-start'
                   >
-                    <OwnItemSummary item={item} />
+                    <OwnItemSummary item={item} cardTop />
                   </button>
                 </Card>
               </li>
