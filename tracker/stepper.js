@@ -1,10 +1,12 @@
 export const FAILED = 'failed';
 
+export const READY = ['ready-for-agent', 'ready-for-human'];
+
 export const STEPS = ['Idea', 'Planned', 'Being built', 'Done', 'Released', 'On its way', 'Ready to use'];
 
 /**
  * @typedef {{ state: 'open' | 'closed', stateReason: string | null, labels: string[] }} Issue
- * @typedef {{ openPr: boolean, closingCommit: string | null }} Timeline
+ * @typedef {{ openPr: boolean, closingCommit: string | null, planned?: boolean }} Timeline
  * @typedef {{
  *   issue: Issue | FAILED,
  *   timeline?: Timeline | FAILED,
@@ -55,7 +57,8 @@ export function stepper({ issue, timeline, release, pinned, live }) {
   // undefined marks a step the page couldn't check.
   const reached = [
     true,
-    issue.labels.includes('ready-for-agent') || issue.labels.includes('ready-for-human'),
+    // A ready label removed later still counts.
+    issue.labels.some(l => READY.includes(l)) || (known(timeline) && !!timeline.planned),
     issue.state === 'closed' ? false : known(timeline) ? timeline.openPr : undefined,
     // Closed as completed reaches Done, with or without a PR.
     done,

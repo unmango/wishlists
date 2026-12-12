@@ -11,7 +11,7 @@ public sealed class VersionTests(AppFixture app)
 		var version = await response.Content.ReadFromJsonAsync<AppVersion>(CancellationToken.None);
 
 		response.EnsureSuccessStatusCode();
-		Assert.Matches(@"^\d+\.\d+\.\d+", version?.Version);
+		Assert.Matches(@"^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$", version?.Version);
 		Assert.Equal("*", response.Headers.GetValues("Access-Control-Allow-Origin").Single());
 	}
 

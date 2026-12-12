@@ -1,4 +1,4 @@
-import { compareVersions, FAILED, stepper } from './stepper.js';
+import { compareVersions, FAILED, READY, stepper } from './stepper.js';
 
 const REPO = 'https://api.github.com/repos/unmango/wishlists';
 const PIN = 'https://raw.githubusercontent.com/UnstoppableMango/the-cluster/main/apps/wishlists/oci-repository.yml';
@@ -6,17 +6,29 @@ const APP = 'https://wishlists.thecluster.io';
 // Empty until Gatus has a public host.
 const STATUS_PAGE = '';
 
-const get = async (url, as = 'json') => {
-  const response = await fetch(url, as === 'json' ? { headers: { Accept: 'application/vnd.github+json' } } : {});
+const send = async url => {
+  // The signal also cuts off a stalled body, so one slow host can't hold up the page.
+  const response = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-  return response[as]();
+  return response;
+};
+const get = async (url, as = 'json') => (await send(url))[as]();
+/** Reads every page of a GitHub list. */
+const getAll = async url => {
+  const items = [];
+  for (let next = url; next;) {
+    const response = await send(next);
+    items.push(...await response.json());
+    next = response.headers.get('link')?.match(/<([^>]+)>;\s*rel="next"/)?.[1];
+  }
+  return items;
 };
 // One failed lookup costs only the steps that need it.
 const attempt = promise => promise.catch(() => FAILED);
 
 /** Binary search: a newer tag contains every commit an older one does. */
 async function releaseContaining(commit) {
-  const tags = (await get(`${REPO}/releases?per_page=100`))
+  const tags = (await getAll(`${REPO}/releases?per_page=100`))
     .map(r => r.tag_name)
     .sort(compareVersions);
   const contains = async tag => {
@@ -36,11 +48,12 @@ async function lookUp(number) {
   const [issue, timeline, pinned, live] = await Promise.all([
     attempt(get(`${REPO}/issues/${number}`)),
     attempt(
-      get(`${REPO}/issues/${number}/timeline?per_page=100`).then(events => ({
+      getAll(`${REPO}/issues/${number}/timeline?per_page=100`).then(events => ({
         openPr: events.some(e =>
           e.event === 'cross-referenced' && e.source?.issue?.pull_request && e.source.issue.state === 'open'
         ),
         closingCommit: events.findLast(e => e.event === 'closed')?.commit_id ?? null,
+        planned: events.some(e => e.event === 'labeled' && READY.includes(e.label?.name)),
       })),
     ),
     attempt(get(PIN, 'text').then(yaml => yaml.match(/^\s*tag:\s*["']?([^"'\s]+)/m)?.[1] ?? FAILED)),

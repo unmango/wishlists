@@ -62,6 +62,10 @@ describe('stepper', () => {
     expect(shape({ issue: open('ready-for-agent'), timeline: merged })).toBe('dcnnnnn');
   });
 
+  test('a ready label removed before any PR leaves the feature at Planned', () => {
+    expect(shape({ issue: open('needs-triage'), timeline: { ...noPr, planned: true } })).toBe('dcnnnnn');
+  });
+
   test('a label removed after the PR merged leaves earlier steps done', () => {
     expect(shape({ issue: closed('completed', 'needs-triage'), timeline: merged, release: null })).toBe('dddcnnn');
   });
