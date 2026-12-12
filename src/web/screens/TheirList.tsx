@@ -99,8 +99,11 @@ function ItemRow(
   return (
     <li>
       <Card className={`flex h-full flex-col gap-2.5 px-4 py-3.5 ${item.removedByOwner ? 'opacity-70' : ''}`}>
-        {/* On wider screens this block takes the card's spare height, which pins the controls below it to the bottom. */}
-        <div className='flex items-start gap-2.5 md:flex-1 md:flex-wrap md:content-start'>
+        {
+          /* On wider screens this block takes the card's spare height, and the order classes put notes and errors
+            above the copies and buttons, which pins those controls to the card's bottom. */
+        }
+        <div className='flex items-start gap-2.5 md:-order-1 md:flex-1 md:flex-wrap md:content-start'>
           <Thumbnail src={item.thumbnail} cardTop />
           <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
             <div className='flex items-center gap-1.5'>
@@ -133,7 +136,7 @@ function ItemRow(
         </div>
 
         {item.copies.length > 0 && (
-          <ul className='flex flex-col gap-2'>
+          <ul className='flex flex-col gap-2 md:order-1'>
             {item.copies.map((copy, i) => (
               <CopyLine
                 key={copy.groupGiftId ?? i}
@@ -149,7 +152,7 @@ function ItemRow(
         )}
 
         {open && (
-          <div className='flex gap-2 md:flex-wrap'>
+          <div className='flex gap-2 md:order-1 md:flex-wrap'>
             <button type='button' disabled={busy} onClick={() => act({ kind: 'mark' })} className={outline}>
               {item.copies.length > 0 && quantity > 1 ? 'I’ll get one' : 'I’ll get this'}
             </button>
