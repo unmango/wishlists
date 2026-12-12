@@ -60,52 +60,28 @@ async function lookUp(number) {
   };
 }
 
-const el = (tag, props, ...children) => {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-};
-
 async function render() {
   const main = document.querySelector('main');
   const number = new URLSearchParams(location.search).get('issue');
   if (!/^\d+$/.test(number ?? '')) {
-    main.replaceChildren(el('h1', {}, 'No feature picked'), el('p', {}, 'Ask the maintainer for a link to a feature.'));
+    main.innerHTML = '<h1>No feature picked</h1><p>Ask the maintainer for a link to a feature.</p>';
     return;
   }
 
   const lookups = await lookUp(number);
   const { steps, stop, appDown } = stepper(lookups);
-  const details = `https://github.com/unmango/wishlists/issues/${number}`;
-  main.replaceChildren(
-    el('h1', {}, lookups.title ?? `Feature #${number}`),
-    stop ? el('p', { className: 'stop' }, stop) : '',
-    el(
-      'ol',
-      {},
-      ...steps.map(({ name, status }, i) =>
-        el(
-          'li',
-          { className: status, ...(status === 'current' && { ariaCurrent: 'step' }) },
-          el('span', { className: 'dot' }, status === 'done' ? '✓' : String(i + 1)),
-          el(
-            'span',
-            {},
-            el('strong', {}, name),
-            status === 'unknown'
-              ? el(
-                'small',
-                {},
-                'Can’t check right now, try again later.',
-                i === 6 && appDown && STATUS_PAGE ? el('a', { href: STATUS_PAGE }, ' See the status page.') : '',
-              )
-              : '',
-          ),
-        )
-      ),
-    ),
-    el('a', { href: details, className: 'details' }, 'Details on GitHub'),
-  );
+  const statusLink = appDown && STATUS_PAGE ? ` <a href="${STATUS_PAGE}">See the status page.</a>` : '';
+  // The title is the only text from outside, so the page sets it as text, never as HTML.
+  main.innerHTML = `<h1></h1>${stop ? `<p class="stop">${stop}</p>` : ''}<ol>${
+    steps.map(({ name, status }, i) =>
+      `<li class="${status}"${status === 'current' ? ' aria-current="step"' : ''}>
+        <span class="dot">${status === 'done' ? '✓' : i + 1}</span>
+        <span><strong>${name}</strong>${
+        status === 'unknown' ? `<small>Can’t check right now, try again later.${i === 6 ? statusLink : ''}</small>` : ''
+      }</span></li>`
+    ).join('')
+  }</ol><a href="https://github.com/unmango/wishlists/issues/${number}">Details on GitHub</a>`;
+  main.querySelector('h1').textContent = lookups.title ?? `Feature #${number}`;
 }
 
 render();
