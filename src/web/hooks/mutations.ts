@@ -103,7 +103,7 @@ export type GiftAction =
   | { kind: 'mark' | 'unmark' }
   | { kind: 'start'; fromMine: boolean }
   | { kind: 'chipIn' | 'leave'; groupGiftId: string }
-  | { kind: 'share'; groupGiftId: string; amount: number | null };
+  | { kind: 'share'; groupGiftId: string; share: number | null };
 
 /** Marks a copy bought, unmarks it, starts or opens a group gift, chips in on one, leaves one or sets my share in one. */
 export function useGiftAction(wishlistId: string, itemId: string) {
@@ -135,7 +135,7 @@ export function useGiftAction(wishlistId: string, itemId: string) {
         case 'share':
           await client.PUT('/api/wishlists/{id}/items/{itemId}/group-gifts/{groupGiftId}/share', {
             params: { path: { ...path, groupGiftId: arg.groupGiftId } },
-            body: { amount: arg.amount },
+            body: { share: arg.share },
           });
       }
     } finally {

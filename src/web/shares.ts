@@ -3,11 +3,11 @@ import type { GiftCopy } from './api';
 import { toNumber } from './format';
 import { cleanPrice, isPlainPrice } from './itemRules';
 
-/** Turns a typed share into an amount, or null when the gift-giver emptied the box to clear it. Mirrors the API's checks. */
+/** Turns a typed share into a number, or null when the gift-giver emptied the box to clear it. Mirrors the API's checks. */
 export const shareSchema = z
   .string()
   .transform(cleanPrice)
-  .refine(v => v === '' || (isPlainPrice(v) && Number(v) > 0), 'Enter an amount like 20 or 20.50.')
+  .refine(v => v === '' || (isPlainPrice(v) && Number(v) > 0), 'Enter a share like 20 or 20.50.')
   .transform(v => (v === '' ? null : Number(v)));
 
 /** The sum of the shares in a group gift, or undefined while nobody has set one. */

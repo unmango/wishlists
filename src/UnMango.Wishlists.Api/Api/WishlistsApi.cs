@@ -386,16 +386,16 @@ internal static class WishlistsApi
 				[FromRoute] Guid groupGiftId,
 				[FromBody] SetShare req,
 				CancellationToken cancellationToken
-			) => req.Amount is <= 0 || req.Amount?.Scale > 2
+			) => req.Share is { } share && (share <= 0 || decimal.Round(share, 2) != share)
 				? Task.FromResult<Results<NoContent, NotFound, ProblemHttpResult>>(TypedResults.Problem(
 					statusCode: StatusCodes.Status400BadRequest,
 					title: "Your share must be more than zero, with at most two decimals."))
 				: ChangeMarksAsync(user, session, id, itemId, currentOnly: false, cancellationToken,
 					(purchases, _, memberId) =>
 						purchases.GroupGift(groupGiftId) is not { } gift || gift.ItemId != itemId ? null
-						: gift.ShareOf(memberId) == req.Amount ? []
-						: [new ShareSet(groupGiftId, memberId, req.Amount)],
-					refuse: (purchases, memberId) => !purchases.GroupGift(groupGiftId)!.MemberIds.Contains(memberId)));
+						: gift.ShareOf(memberId) == req.Share ? []
+						: [new ShareSet(groupGiftId, memberId, req.Share)],
+					refuse: (purchases, memberId) => purchases.GroupGift(groupGiftId)?.MemberIds.Contains(memberId) == false));
 		}
 	}
 

@@ -20,8 +20,8 @@ public sealed record ItemRequest(
 /// <summary>Takes a free copy for a group gift, or with <paramref name="FromMine" /> opens a copy I marked bought to others.</summary>
 public sealed record StartGroupGift(bool FromMine = false);
 
-/// <summary>The amount I put into a group gift, or null to clear my share.</summary>
-public sealed record SetShare(decimal? Amount);
+/// <summary>What I put into a group gift, or null to clear my share.</summary>
+public sealed record SetShare(decimal? Share);
 
 public sealed record RenameWishlist(string Name);
 
@@ -67,7 +67,7 @@ public sealed record GiftItem(
 /// <summary>A taken copy: one gift-giver's, or a group gift's when it has a <paramref name="GroupGiftId" />.</summary>
 public sealed record GiftCopy(Guid? GroupGiftId, IReadOnlyList<Giver> Givers);
 
-/// <param name="Share">The amount this gift-giver put into a group gift, when they set one.</param>
+/// <param name="Share">What this gift-giver put into a group gift, when they set one.</param>
 public sealed record Giver(Guid Id, string Name, decimal? Share = null);
 
 /// <summary>A wishlist as a gift-giver sees it.</summary>

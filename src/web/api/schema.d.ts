@@ -973,7 +973,7 @@ export interface components {
         };
         SetShare: {
             /** Format: double */
-            amount: null | number | string;
+            share: null | number | string;
         };
         StartGroupGift: {
             /** @default false */

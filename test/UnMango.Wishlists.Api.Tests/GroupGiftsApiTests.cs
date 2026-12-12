@@ -28,10 +28,10 @@ public sealed class GroupGiftsApiTests(AppFixture app)
 	private async Task<GiftItem> SeenByAsync(HttpClient client, Setup setup) =>
 		Assert.Single((await client.GetFromJsonAsync<GiftWishlist>($"/api/wishlists/{setup.WishlistId}", Ct))!.Items);
 
-	private static string ShareOf(Setup setup, Guid groupGiftId) => $"{setup.GroupGifts}/{groupGiftId}/share";
+	private static string ShareUrl(Setup setup, Guid groupGiftId) => $"{setup.GroupGifts}/{groupGiftId}/share";
 
-	private static Task<HttpResponseMessage> SetShareAsync(HttpClient client, Setup setup, Guid groupGiftId, decimal? amount) =>
-		client.PutAsJsonAsync(ShareOf(setup, groupGiftId), new SetShare(amount), Ct);
+	private static Task<HttpResponseMessage> SetShareAsync(HttpClient client, Setup setup, Guid groupGiftId, decimal? share) =>
+		client.PutAsJsonAsync(ShareUrl(setup, groupGiftId), new SetShare(share), Ct);
 
 	/// <summary>Bob starts a group gift on the item and Cy chips in. Dee stays out of it.</summary>
 	private async Task<(Guid GroupGiftId, (Guid Id, HttpClient Client) Bob, (Guid Id, HttpClient Client) Cy, HttpClient Dee)> GroupGiftAsync(Setup setup) {
@@ -211,6 +211,7 @@ public sealed class GroupGiftsApiTests(AppFixture app)
 	[InlineData("0")]
 	[InlineData("-5")]
 	[InlineData("10.005")]
+	[InlineData("10.001")]
 	public async Task A_share_must_be_more_than_zero_with_at_most_two_decimals(string amount) {
 		var setup = await OwnerWantsAsync(quantity: 1);
 		var (groupGiftId, bob, _, dee) = await GroupGiftAsync(setup);
@@ -230,6 +231,10 @@ public sealed class GroupGiftsApiTests(AppFixture app)
 		Assert.Equal(HttpStatusCode.Forbidden, (await SetShareAsync(dee, setup, groupGiftId, 10m)).StatusCode);
 		Assert.Equal(HttpStatusCode.Forbidden, (await SetShareAsync(setup.Owner, setup, groupGiftId, 10m)).StatusCode);
 		Assert.Equal(HttpStatusCode.Conflict, (await SetShareAsync(dee, setup, Guid.CreateVersion7(), 10m)).StatusCode);
+		var (_, otherGiver) = await app.JoinAsync("Eve");
+		var otherItem = await setup.Owner.PostAsJsonAsync("/api/wishlists/mine/items", new ItemRequest("Puzzle", null, null, null, false), Ct);
+		var elsewhere = setup with { ItemId = (await otherItem.Content.ReadFromJsonAsync<OwnItem>(Ct))!.Id };
+		Assert.Equal(HttpStatusCode.Conflict, (await SetShareAsync(otherGiver, elsewhere, groupGiftId, 10m)).StatusCode);
 		Assert.Equal(HttpStatusCode.NotFound, (await SetShareAsync(dee, other with { ItemId = setup.ItemId }, groupGiftId, 10m)).StatusCode);
 	}
 
@@ -260,7 +265,7 @@ public sealed class GroupGiftsApiTests(AppFixture app)
 		await cy.Client.PutAsync(groupGift, null, Ct);
 		Assert.Equal([20m, null], await SharesSeenByAsync(dee, setup));
 
-		// The last gift-giver to leave takes the copy and its shares away together.
+		// The last gift-giver to leave it takes the copy and its shares away together.
 		await bob.Client.DeleteAsync(groupGift, Ct);
 		await cy.Client.DeleteAsync(groupGift, Ct);
 		await StartAsync(bob.Client, setup);

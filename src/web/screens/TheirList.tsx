@@ -16,7 +16,7 @@ const outline =
 const chip = 'h-11 rounded-[10px] bg-chip px-3.5 text-sm text-soft disabled:opacity-50';
 
 /** My share in a group gift, edited in place. An empty box clears it. */
-function ShareEditor({ share, busy, save }: { share: string; busy: boolean; save: (amount: number | null) => void }) {
+function ShareEditor({ share, busy, save }: { share: string; busy: boolean; save: (share: number | null) => void }) {
   const [typed, setTyped] = useState(share);
   const [error, setError] = useState<string>();
 
@@ -43,7 +43,7 @@ function ShareEditor({ share, busy, save }: { share: string; busy: boolean; save
           }`}
         />
         <button type='submit' disabled={busy || typed === share} className={chip}>
-          Save
+          Save share
         </button>
       </div>
       {error && <p role='alert' className='m-0 text-danger'>{error}</p>}
@@ -51,10 +51,17 @@ function ShareEditor({ share, busy, save }: { share: string; busy: boolean; save
   );
 }
 
+type SharesProps = {
+  copy: GiftCopy;
+  groupGiftId: string;
+  total: number | undefined;
+  me: Me;
+  busy: boolean;
+  act: (a: GiftAction) => void;
+};
+
 /** Each gift-giver's share in a group gift and their total. Only I can change mine. */
-function Shares({ copy, me, busy, act }: { copy: GiftCopy; me: Me; busy: boolean; act: (a: GiftAction) => void }) {
-  const groupGiftId = copy.groupGiftId!;
-  const total = shareTotal(copy);
+function Shares({ copy, groupGiftId, total, me, busy, act }: SharesProps) {
   return (
     <ul className='flex flex-col gap-1.5 pl-6 text-[13px] text-soft'>
       {copy.givers.map(g => {
@@ -67,7 +74,7 @@ function Shares({ copy, me, busy, act }: { copy: GiftCopy; me: Me; busy: boolean
                   key={share}
                   share={share}
                   busy={busy}
-                  save={amount => act({ kind: 'share', groupGiftId, amount })}
+                  save={next => act({ kind: 'share', groupGiftId, share: next })}
                 />
               )
               : (
@@ -105,6 +112,7 @@ function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
 
   if (copy.groupGiftId) {
     const groupGiftId = copy.groupGiftId;
+    const total = shareTotal(copy);
     return (
       <li className='flex flex-col gap-1.5'>
         <div className='flex items-center gap-2 md:flex-wrap'>
@@ -137,7 +145,9 @@ function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
             </button>
           )}
         </div>
-        {(mine || shareTotal(copy) !== undefined) && <Shares copy={copy} me={me} busy={busy} act={act} />}
+        {(mine || total !== undefined) && (
+          <Shares copy={copy} groupGiftId={groupGiftId} total={total} me={me} busy={busy} act={act} />
+        )}
       </li>
     );
   }
