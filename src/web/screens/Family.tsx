@@ -44,13 +44,13 @@ export function Family({ me }: { me: Me }) {
         </p>
       )}
 
-      <ul className='flex flex-col gap-2.5 px-4'>
+      <ul className='grid grid-cols-1 gap-2.5 px-4 md:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] md:gap-3'>
         {others.map(member => (
           <li key={member.id}>
-            <Card>
+            <Card className='h-full'>
               <a
                 href={href({ name: 'list', id: member.wishlistId })}
-                className='flex min-h-11 items-center gap-3.5 px-4 py-3.5 text-ink'
+                className='flex h-full min-h-11 items-center gap-3.5 px-4 py-3.5 text-ink'
               >
                 <Avatar id={member.id} name={member.displayName} url={member.avatarUrl} />
                 <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
