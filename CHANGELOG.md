@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.14](https://github.com/unmango/wishlists/compare/v0.1.13...v0.1.14) (2026-12-12)
+
+
+### Features
+
+* add the rollout tracker and GET /api/version ([#578](https://github.com/unmango/wishlists/issues/578)) ([8c521cb](https://github.com/unmango/wishlists/commit/8c521cba3d6c79b6b9ab6d45642954bcc7000710))
+
+
+### Documentation
+
+* add Feature and Rollout tracker to CONTEXT.md ([#566](https://github.com/unmango/wishlists/issues/566)) ([17004ec](https://github.com/unmango/wishlists/commit/17004ecb9f1728980da3b9246129e1f62861b4dd)), closes [#565](https://github.com/unmango/wishlists/issues/565)
+* add Open-ended to CONTEXT.md ([#570](https://github.com/unmango/wishlists/issues/570)) ([dcd80b4](https://github.com/unmango/wishlists/commit/dcd80b447141d9efc45c1f652de51bfdd6357d07))
+* **context:** add Share to the glossary ([#563](https://github.com/unmango/wishlists/issues/563)) ([8e3746f](https://github.com/unmango/wishlists/commit/8e3746f350e4a63e4183f0e5d2083f5c25e8db60))
+
+
+### Dependencies
+
+* update adminer docker tag to v6.3.2 ([#577](https://github.com/unmango/wishlists/issues/577)) ([4b7617f](https://github.com/unmango/wishlists/commit/4b7617f62cf5c993ce2b13d36b5507f1e3a9e6c9))
+
 ## [0.1.13](https://github.com/unmango/wishlists/compare/v0.1.12...v0.1.13) (2026-12-12)
 
 
