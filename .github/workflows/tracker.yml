@@ -1,0 +1,32 @@
+name: Rollout tracker
+
+on:
+  push:
+    branches: [main]
+    paths: [tracker/**, .github/workflows/tracker.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # Publishes tracker/ as it stands to GitHub Pages. The page needs no build.
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: tracker
+      - id: deploy
+        uses: actions/deploy-pages@v4

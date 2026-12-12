@@ -19,6 +19,7 @@ namespace UnMango.Wishlists.Api;
 [JsonSerializable(typeof(GiftWishlist))]
 [JsonSerializable(typeof(IReadOnlyList<MyPurchase>))]
 [JsonSerializable(typeof(StatusPage))]
+[JsonSerializable(typeof(AppVersion))]
 [JsonSerializable(typeof(HttpValidationProblemDetails))]
 [JsonSerializable(typeof(ProblemDetails))]
 internal partial class AppSerializationContext : JsonSerializerContext;

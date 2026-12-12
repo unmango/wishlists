@@ -36,7 +36,8 @@ let
   };
   api = pkgs.buildDotnetModule {
     pname = "api";
-    version = "0.0.1";
+    # release-please keeps package.json at the release version; /api/version reports it.
+    inherit (builtins.fromJSON (builtins.readFile ./package.json)) version;
     src = pkgs.lib.cleanSource ./.;
 
     dotnet-sdk = pkgs.dotnetCorePackages.sdk_11_0;

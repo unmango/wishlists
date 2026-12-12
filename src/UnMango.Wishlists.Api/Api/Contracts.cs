@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace UnMango.Wishlists.Api.Api;
 
 public sealed record Me(Guid Id, string Email, string DisplayName, string? AvatarUrl, Guid WishlistId);
@@ -98,4 +100,13 @@ public sealed record StatusPage(string? Url, string? Badge)
 		if (string.IsNullOrWhiteSpace(endpointKey)) return new(url, null);
 		return new(url, $"{url.TrimEnd('/')}/api/v1/endpoints/{Uri.EscapeDataString(endpointKey)}/health/badge.svg");
 	}
+}
+
+/// <summary>The release the app runs, set at build time. A local build reports 0.0.0.</summary>
+public sealed record AppVersion(string Version)
+{
+	public static readonly AppVersion Current = new(
+		typeof(AppVersion).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion
+			// The SDK appends "+<commit>" when it finds the source revision; the tracker compares only the version.
+			.Split('+')[0]);
 }
