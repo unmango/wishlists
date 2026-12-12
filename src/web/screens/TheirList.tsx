@@ -99,10 +99,7 @@ function ItemRow(
   return (
     <li>
       <Card className={`flex h-full flex-col gap-2.5 px-4 py-3.5 ${item.removedByOwner ? 'opacity-70' : ''}`}>
-        {
-          /* On wider screens this block takes the card's spare height, and the order classes put notes and errors
-            above the copies and buttons, which pins those controls to the card's bottom. */
-        }
+        {/* Wider screens grow this block and put notes above the controls, which pins those to the bottom. */}
         <div className='flex items-start gap-2.5 md:-order-1 md:flex-1 md:flex-wrap md:content-start'>
           <Thumbnail src={item.thumbnail} cardTop />
           <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
