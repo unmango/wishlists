@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.15](https://github.com/unmango/wishlists/compare/v0.1.14...v0.1.15) (2026-12-12)
+
+
+### Features
+
+* let gift-givers set their share in a group gift ([#582](https://github.com/unmango/wishlists/issues/582)) ([6fcd5b9](https://github.com/unmango/wishlists/commit/6fcd5b94dc3eafdc5324f92ac7f9d989c96b9eeb))
+* move taken items to the bottom of another member's wishlist ([#581](https://github.com/unmango/wishlists/issues/581)) ([b674204](https://github.com/unmango/wishlists/commit/b6742045bd672c3a4754fca4636bd3cbbcc518c8))
+
+
+### Bug Fixes
+
+* **tracker:** find the closing PR when GitHub records no commit on the close ([#583](https://github.com/unmango/wishlists/issues/583)) ([0bb18ef](https://github.com/unmango/wishlists/commit/0bb18ef64c470c95e7808688f631c208f120d65d))
+
+
+### Documentation
+
+* **agents:** link the rollout tracker in issues and PRs ([#585](https://github.com/unmango/wishlists/issues/585)) ([99bbdc7](https://github.com/unmango/wishlists/commit/99bbdc77050de2eed50e149629334b8b10c01ae9))
+
 ## [0.1.14](https://github.com/unmango/wishlists/compare/v0.1.13...v0.1.14) (2026-12-12)
 
 
