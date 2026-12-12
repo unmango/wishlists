@@ -25,7 +25,7 @@ The one list of items a member keeps.
 _Avoid_: list (when ambiguous), registry
 
 **Item**:
-One thing on a wishlist: a name, a quantity, and optionally a link, price, notes, a "really want" flag and a "good for a group gift" flag. An item with a link may also show a thumbnail.
+One thing on a wishlist: a name, a quantity or the open-ended flag, and optionally a link, price, notes, a "really want" flag and a "good for a group gift" flag. An item with a link may also show a thumbnail.
 _Avoid_: gift, wish
 
 **Order**:
@@ -47,6 +47,10 @@ _Avoid_: upload, sync, bulk add
 **Quantity**:
 How many of an item the owner wants, one unless they say otherwise. The owner may lower it after copies are taken; gift-givers holding the extra copies are told the owner now wants fewer.
 _Avoid_: instances, count, amount
+
+**Open-ended**:
+An item the owner wants as many of as people give, such as a gift card. It has no quantity, never counts as taken, and a gift-giver can always mark another copy bought.
+_Avoid_: unlimited, infinite, no limit
 
 **Copy**:
 One of the quantity of an item. Each copy is taken on its own, by one gift-giver or by a group gift. An item counts as taken only once every copy is.
