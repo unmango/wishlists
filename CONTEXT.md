@@ -91,6 +91,14 @@ _Avoid_: health page, uptime page
 **Maintainer**:
 The person who runs the app and the repo, named on GitHub only by their handle.
 
+**Feature**:
+One change the maintainer ships to the household, followed from a GitHub issue to the household's phones. Bug fixes count too.
+_Avoid_: ticket, story
+
+**Rollout tracker**:
+A page kept off the household's own hardware that shows how far one feature has come, from idea to ready to use.
+_Avoid_: roadmap, progress page, release notes
+
 ## Example dialogue
 
 > **Dev:** "A member reported they can't close the sheet on Android."
