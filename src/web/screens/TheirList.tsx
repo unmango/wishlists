@@ -6,7 +6,7 @@ import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnai
 import { copyState } from '../copies';
 import { formatPrice, linkHost } from '../format';
 import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
-import { giftGroups, type Sort } from '../sorting/sorts';
+import { type Sort, takenGroups } from '../sorting/sorts';
 
 const firstName = (name: string) => name.split(' ')[0] || 'Someone';
 const outline =
@@ -187,9 +187,9 @@ function ItemRow(
 
 type ItemsProps = { items: GiftItem[]; wishlistId: string; ownerName: string; me: Me; sort: Sort };
 
-/** Free items on top, then taken items under a label, then the items the owner removed. */
+/** Lists free items first, then taken items under a label, then the items the owner removed. */
 function Items({ items, sort, ...props }: ItemsProps) {
-  const { free, taken, removed } = giftGroups(items, sort);
+  const { free, taken, removed } = takenGroups(items, sort);
   const row = (item: GiftItem) => <ItemRow key={item.id} item={item} {...props} />;
 
   return (

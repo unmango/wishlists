@@ -40,13 +40,13 @@ export function sortItems<T extends Sortable>(items: readonly T[], sort: Sort): 
   return compare ? [...items].sort(compare) : [...items];
 }
 
-type GiftSortable = Sortable & { quantity: number | string; copies: readonly unknown[]; removedByOwner: boolean };
+type GroupSortable = Sortable & { quantity: number | string; copies: readonly unknown[]; removedByOwner: boolean };
 
 /**
  * How a gift-giver sees another member's wishlist: free and partly taken items, then taken items, then the items
  * the owner removed. The sort orders the items inside each group.
  */
-export function giftGroups<T extends GiftSortable>(items: readonly T[], sort: Sort) {
+export function takenGroups<T extends GroupSortable>(items: readonly T[], sort: Sort) {
   const sorted = sortItems(items, sort);
   return {
     free: sorted.filter(x => !x.removedByOwner && !isTaken(x)),

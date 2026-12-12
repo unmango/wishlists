@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { giftGroups, type Sort, sortItems, sortLabel, toSort } from './sorts';
+import { type Sort, sortItems, sortLabel, takenGroups, toSort } from './sorts';
 
 type Item = { name: string; reallyWant: boolean; price: number | string | null };
 const item = (name: string, reallyWant = false, price: number | string | null = null): Item => ({
@@ -46,50 +46,58 @@ describe('sortItems', () => {
   });
 });
 
-describe('giftGroups', () => {
-  type Gift = Item & { quantity: number; copies: { groupGiftId: string | null }[]; removedByOwner: boolean };
+describe('takenGroups', () => {
+  type Copied = Item & { quantity: number; copies: { groupGiftId: string | null }[]; removedByOwner: boolean };
   const solo = { groupGiftId: null };
-  const gift = (name: string, price: number, taken = 0, quantity = 1, removedByOwner = false): Gift => ({
+  const withCopies = (name: string, price: number, taken = 0, quantity = 1, removedByOwner = false): Copied => ({
     ...item(name, false, price),
     quantity,
     copies: Array.from({ length: taken }, () => solo),
     removedByOwner,
   });
-  const groups = (items: Gift[], sort: Sort) => {
-    const { free, taken, removed } = giftGroups(items, sort);
+  const groups = (items: Copied[], sort: Sort) => {
+    const { free, taken, removed } = takenGroups(items, sort);
     return { free: free.map(x => x.name), taken: taken.map(x => x.name), removed: removed.map(x => x.name) };
   };
 
   const items = [
-    gift('A', 30, 1),
-    gift('B', 10),
-    gift('C', 20, 1),
-    gift('D', 40),
-    gift('E', 5, 1, 1, true),
+    withCopies('A', 30, 1),
+    withCopies('B', 10),
+    withCopies('C', 20, 1),
+    withCopies('D', 40),
+    withCopies('E', 5, 1, 1, true),
   ];
 
   test('puts taken items below the free ones under every sort, and sorts inside each group', () => {
     expect(groups(items, 'order')).toEqual({ free: ['B', 'D'], taken: ['A', 'C'], removed: ['E'] });
     expect(groups(items, 'priceLow')).toEqual({ free: ['B', 'D'], taken: ['C', 'A'], removed: ['E'] });
     expect(groups(items, 'priceHigh')).toEqual({ free: ['D', 'B'], taken: ['A', 'C'], removed: ['E'] });
+    const wanted = [
+      withCopies('A', 10, 1),
+      { ...withCopies('B', 10), reallyWant: true },
+      withCopies('C', 10),
+      withCopies('D', 10, 1),
+    ];
+    expect(groups([...wanted, { ...withCopies('E', 10, 1), reallyWant: true }], 'reallyWant'))
+      .toEqual({ free: ['B', 'C'], taken: ['E', 'A', 'D'], removed: [] });
   });
 
   test('ties inside a group keep the owner’s order', () => {
-    const tied = [gift('A', 10, 1), gift('B', 10), gift('C', 10, 1), gift('D', 10)];
+    const tied = [withCopies('A', 10, 1), withCopies('B', 10), withCopies('C', 10, 1), withCopies('D', 10)];
     expect(groups(tied, 'priceLow')).toEqual({ free: ['B', 'D'], taken: ['A', 'C'], removed: [] });
   });
 
   test('keeps a partly taken item among the free ones', () => {
-    expect(groups([gift('A', 10, 1, 2)], 'order').free).toEqual(['A']);
+    expect(groups([withCopies('A', 10, 1, 2)], 'order').free).toEqual(['A']);
   });
 
   test('counts an item as taken once a group gift takes the last copy', () => {
-    const last = { ...gift('A', 10, 1, 2), copies: [solo, { groupGiftId: 'g' }] };
+    const last = { ...withCopies('A', 10, 1, 2), copies: [solo, { groupGiftId: 'g' }] };
     expect(groups([last], 'order').taken).toEqual(['A']);
   });
 
   test('puts removed items in their own group, taken or not', () => {
-    expect(groups([gift('A', 10, 0, 1, true), gift('B', 10, 1)], 'order'))
+    expect(groups([withCopies('A', 10, 0, 1, true), withCopies('B', 10, 1)], 'order'))
       .toEqual({ free: [], taken: ['B'], removed: ['A'] });
   });
 });
