@@ -24,6 +24,22 @@ _Avoid_: buyer, shopper
 The one list of items a member keeps.
 _Avoid_: list (when ambiguous), registry
 
+**Display name**:
+The name other members see for a member. A member may set their own; otherwise it comes from their Google account. Two members may share one.
+_Avoid_: username, nickname
+
+**Wishlist title**:
+An optional name an owner gives their wishlist. Without one, the wishlist goes by the owner's display name.
+_Avoid_: list name, heading
+
+**Theme**:
+One of a fixed set of hand-made color schemes, each with a light and a dark version and its own "really want" color.
+_Avoid_: skin, style, palette
+
+**Appearance**:
+A member's own choice of theme and of light, dark or following the phone. It applies on every screen they see, including other members' wishlists.
+_Avoid_: settings, preferences, look
+
 **Item**:
 One thing on a wishlist: a name, a quantity or the open-ended flag, and optionally a link, price, notes, a "really want" flag and a "good for a group gift" flag. An item with a link may also show a thumbnail.
 _Avoid_: gift, wish
