@@ -12,6 +12,9 @@
     bun2nix.url = "github:nix-community/bun2nix";
     bun2nix.inputs.nixpkgs.follows = "nixpkgs";
 
+    nix2container.url = "github:nlewo/nix2container";
+    nix2container.inputs.nixpkgs.follows = "nixpkgs";
+
     gomod2nix.url = "github:nix-community/gomod2nix";
     gomod2nix.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -47,6 +50,7 @@
           build = pkgs.callPackage ./default.nix {
             inherit pkgs;
             inherit (inputs'.bun2nix.packages) bun2nix;
+            inherit (inputs'.nix2container.packages) nix2container;
           };
         in
         {

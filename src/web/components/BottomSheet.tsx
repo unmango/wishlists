@@ -8,7 +8,7 @@ type Props = {
   children: ReactNode;
 };
 
-/** A modal sheet: phones slide it up from the bottom, wider screens center it. */
+/** A modal sheet: phones slide it up from the bottom, tablets and computers show it as a centered dialog. */
 export function BottomSheet({ open, onClose, labelledBy, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -24,10 +24,10 @@ export function BottomSheet({ open, onClose, labelledBy, children }: Props) {
       ref={dialog}
       onClose={onClose}
       aria-labelledby={labelledBy}
-      className='m-0 mt-auto max-h-[92svh] w-full max-w-none bg-transparent p-0 backdrop:bg-black/45 sm:mx-auto sm:max-w-md'
+      className='m-0 mt-auto max-h-[92svh] w-full max-w-none bg-transparent p-0 backdrop:bg-black/45 sm:mx-auto sm:max-w-md md:m-auto'
     >
-      <div className='flex flex-col gap-3.5 rounded-t-3xl bg-card px-5 pt-2.5 pb-[max(env(safe-area-inset-bottom),24px)] text-ink'>
-        <div aria-hidden='true' className='h-1.5 w-10 self-center rounded-full bg-field' />
+      <div className='flex flex-col gap-3.5 rounded-t-3xl bg-card px-5 pt-2.5 pb-[max(env(safe-area-inset-bottom),24px)] text-ink md:rounded-3xl md:pt-6 md:pb-6'>
+        <div aria-hidden='true' className='h-1.5 w-10 self-center rounded-full bg-field md:hidden' />
         {children}
       </div>
     </dialog>

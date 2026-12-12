@@ -21,9 +21,9 @@ export function ReadOnlyBanner({ theirs }: { theirs: boolean }) {
   return (
     <div
       role='status'
-      className='sticky top-0 z-10 bg-primary px-5 pt-[max(env(safe-area-inset-top),12px)] pb-3 text-sm text-on-primary'
+      className='sticky top-0 z-10 bg-primary md:top-12 px-5 pt-[max(env(safe-area-inset-top),12px)] pb-3 text-sm text-on-primary'
     >
-      <div className='mx-auto flex max-w-md flex-col gap-1.5'>
+      <div className='mx-auto flex max-w-md flex-col gap-1.5 md:max-w-[1150px]'>
         <p className='m-0 font-medium'>{readOnly === 'offline' ? 'You’re offline.' : outageText}</p>
         {readOnly === 'outage' && <StatusLink />}
         {theirs && <p className='m-0'>Bought marks are hidden, so check before you buy.</p>}

@@ -32,10 +32,13 @@ export function ReallyWantStar({ label }: { label: string }) {
   return <FontAwesomeIcon icon={faStar} className='text-sm text-accent' aria-label={label} title={label} />;
 }
 
-/** Page frame: a phone-width column with room for the tab bar. */
+/** Page frame: a phone-width column with room for the tab bar. Tablets and computers widen it. */
 export function Screen({ children }: { children: ReactNode }) {
-  return <div className='mx-auto min-h-svh max-w-md pb-28'>{children}</div>;
+  return <div className='mx-auto min-h-svh max-w-md pb-28 md:max-w-[1150px] md:pb-12'>{children}</div>;
 }
+
+/** Lays out cards in one column on phones, and in as many ~230px columns as wider screens hold. */
+export const cardGrid = 'grid grid-cols-1 gap-2.5 px-4 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-3';
 
 export function PageHeader({ eyebrow, title, action }: { eyebrow?: string; title: string; action?: ReactNode }) {
   return (
@@ -55,8 +58,11 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
   return <div className={`rounded-[10px] bg-card shadow-[0_1px_2px_rgba(0,0,0,0.06)] ${className}`}>{children}</div>;
 }
 
-/** An item's thumbnail, or nothing at all when it has none or the browser can't load the image. */
-export function Thumbnail({ src }: { src: string | null }) {
+/**
+ * An item's thumbnail, or nothing at all when it has none or the browser can't load the image.
+ * With cardTop, wider screens stretch it into a square across the top of its card.
+ */
+export function Thumbnail({ src, cardTop }: { src: string | null; cardTop?: boolean }) {
   const [failed, setFailed] = useState<string>();
   if (!src || failed === src) return null;
   return (
@@ -65,7 +71,11 @@ export function Thumbnail({ src }: { src: string | null }) {
       alt=''
       loading='lazy'
       onError={() => setFailed(src)}
-      className='size-14 shrink-0 rounded-md bg-chip object-cover'
+      className={`size-14 shrink-0 rounded-md bg-chip object-cover ${
+        cardTop
+          ? 'md:-mx-4 md:-mt-3.5 md:mb-1 md:aspect-square md:h-auto md:w-[calc(100%+2rem)] md:max-w-none md:rounded-none md:rounded-t-[10px]'
+          : ''
+      }`}
     />
   );
 }
@@ -103,8 +113,8 @@ export function TabBar({ active }: { active: Route['name'] }) {
   const current = active === 'list' ? 'family' : active;
 
   return (
-    <nav className='fixed inset-x-0 bottom-0 border-t border-line bg-card pb-[max(env(safe-area-inset-bottom),12px)]'>
-      <ul className='mx-auto grid max-w-md grid-cols-3'>
+    <nav className='fixed inset-x-0 bottom-0 border-t border-line bg-card pb-[max(env(safe-area-inset-bottom),12px)] md:top-0 md:bottom-auto md:z-20 md:border-t-0 md:border-b md:pb-0'>
+      <ul className='mx-auto grid max-w-md grid-cols-3 md:flex md:h-12 md:max-w-[1150px] md:gap-1 md:px-3'>
         {tabs.map(tab => {
           const selected = tab.route.name === current;
           return (
@@ -112,11 +122,11 @@ export function TabBar({ active }: { active: Route['name'] }) {
               <a
                 href={href(tab.route)}
                 aria-current={selected ? 'page' : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-1 pt-2 text-xs ${
+                className={`flex min-h-14 flex-col items-center justify-center gap-1 pt-2 text-xs md:h-full md:min-h-0 md:flex-row md:gap-2 md:px-4 md:pt-0 md:text-sm ${
                   selected ? 'font-bold text-primary' : 'text-muted'
                 }`}
               >
-                <FontAwesomeIcon icon={tab.icon} className='text-xl' aria-hidden='true' />
+                <FontAwesomeIcon icon={tab.icon} className='text-xl md:text-base' aria-hidden='true' />
                 {tab.label}
               </a>
             </li>

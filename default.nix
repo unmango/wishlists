@@ -1,6 +1,7 @@
 {
   pkgs ? import <nixpkgs> { },
   bun2nix,
+  nix2container,
 }:
 let
   sharedMeta = with pkgs.lib; {
@@ -61,7 +62,7 @@ let
       api
     ];
   };
-  docker = pkgs.dockerTools.buildImage {
+  docker = nix2container.buildImage {
     name = "wishlists-docker";
     tag = "latest";
     copyToRoot = app;
