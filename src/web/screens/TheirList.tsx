@@ -1,17 +1,100 @@
 import { faCheck, faChevronLeft, faPeopleGroup } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { type FormEvent, useState } from 'react';
 import type { GiftCopy, GiftItem, Me } from '../api';
 import { SortMenu } from '../components/SortMenu';
 import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
 import { copyState } from '../copies';
 import { formatPrice, linkHost } from '../format';
 import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
-import { sortItems } from '../sorting/sorts';
+import { shareSchema, shareTotal } from '../shares';
+import { type Sort, takenGroups } from '../sorting/sorts';
 
 const firstName = (name: string) => name.split(' ')[0] || 'Someone';
 const outline =
   'h-11 flex-1 rounded-[10px] border-[1.5px] border-primary bg-card text-[15px] font-medium text-primary disabled:opacity-50 md:flex-auto md:px-3 md:whitespace-nowrap';
 const chip = 'h-11 rounded-[10px] bg-chip px-3.5 text-sm text-soft disabled:opacity-50';
+
+/** My share in a group gift, edited in place. An empty box clears it. */
+function ShareEditor({ share, busy, save }: { share: string; busy: boolean; save: (share: number | null) => void }) {
+  const [typed, setTyped] = useState(share);
+  const [error, setError] = useState<string>();
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const parsed = shareSchema.safeParse(typed);
+    setError(parsed.success ? undefined : parsed.error.issues[0]?.message);
+    if (parsed.success) save(parsed.data);
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className='flex flex-col gap-1'>
+      <div className='flex items-center gap-2'>
+        <span className='flex-1 font-medium text-primary'>You</span>
+        <input
+          value={typed}
+          onChange={e => setTyped(e.target.value)}
+          inputMode='decimal'
+          placeholder='Your share'
+          aria-label='Your share'
+          aria-invalid={error ? true : undefined}
+          className={`h-11 w-28 rounded-lg border bg-card px-2.5 text-right text-sm text-ink outline-none focus:border-primary ${
+            error ? 'border-danger' : 'border-field'
+          }`}
+        />
+        <button type='submit' disabled={busy || typed === share} className={chip}>
+          Save share
+        </button>
+      </div>
+      {error && <p role='alert' className='m-0 text-danger'>{error}</p>}
+    </form>
+  );
+}
+
+type SharesProps = {
+  copy: GiftCopy;
+  groupGiftId: string;
+  total: number | undefined;
+  me: Me;
+  busy: boolean;
+  act: (a: GiftAction) => void;
+};
+
+/** Each gift-giver's share in a group gift and their total. Only I can change mine. */
+function Shares({ copy, groupGiftId, total, me, busy, act }: SharesProps) {
+  return (
+    <ul className='flex flex-col gap-1.5 pl-6 text-[13px] text-soft'>
+      {copy.givers.map(g => {
+        const share = g.share == null ? '' : String(g.share);
+        return (
+          <li key={g.id}>
+            {g.id === me.id
+              ? (
+                <ShareEditor
+                  key={share}
+                  share={share}
+                  busy={busy}
+                  save={next => act({ kind: 'share', groupGiftId, share: next })}
+                />
+              )
+              : (
+                <div className='flex justify-between gap-2'>
+                  <span>{firstName(g.name)}</span>
+                  <span>{share ? formatPrice(share) : 'No share set'}</span>
+                </div>
+              )}
+          </li>
+        );
+      })}
+      {total !== undefined && (
+        <li className='flex justify-between gap-2 font-medium text-ink'>
+          <span>Total</span>
+          <span>{formatPrice(total)}</span>
+        </li>
+      )}
+    </ul>
+  );
+}
 
 type CopyProps = {
   copy: GiftCopy;
@@ -29,35 +112,41 @@ function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
 
   if (copy.groupGiftId) {
     const groupGiftId = copy.groupGiftId;
+    const total = shareTotal(copy);
     return (
-      <li className='flex items-center gap-2 md:flex-wrap'>
-        <div
-          className={`flex flex-1 items-center gap-1.5 text-sm md:basis-full ${
-            mine ? 'font-medium text-primary' : 'text-muted'
-          }`}
-        >
-          <FontAwesomeIcon icon={faPeopleGroup} aria-hidden='true' />
-          Group gift: {names}
+      <li className='flex flex-col gap-1.5'>
+        <div className='flex items-center gap-2 md:flex-wrap'>
+          <div
+            className={`flex flex-1 items-center gap-1.5 text-sm md:basis-full ${
+              mine ? 'font-medium text-primary' : 'text-muted'
+            }`}
+          >
+            <FontAwesomeIcon icon={faPeopleGroup} aria-hidden='true' />
+            Group gift: {names}
+          </div>
+          {mine && (
+            <button
+              type='button'
+              disabled={busy}
+              onClick={() => act({ kind: 'leave', groupGiftId })}
+              className={chip}
+            >
+              Leave it
+            </button>
+          )}
+          {!mine && canChipIn && (
+            <button
+              type='button'
+              disabled={busy}
+              onClick={() => act({ kind: 'chipIn', groupGiftId })}
+              className={chip}
+            >
+              Chip in
+            </button>
+          )}
         </div>
-        {mine && (
-          <button
-            type='button'
-            disabled={busy}
-            onClick={() => act({ kind: 'leave', groupGiftId })}
-            className={chip}
-          >
-            Leave it
-          </button>
-        )}
-        {!mine && canChipIn && (
-          <button
-            type='button'
-            disabled={busy}
-            onClick={() => act({ kind: 'chipIn', groupGiftId })}
-            className={chip}
-          >
-            Chip in
-          </button>
+        {(mine || total !== undefined) && (
+          <Shares copy={copy} groupGiftId={groupGiftId} total={total} me={me} busy={busy} act={act} />
         )}
       </li>
     );
@@ -185,6 +274,27 @@ function ItemRow(
   );
 }
 
+type ItemsProps = { items: GiftItem[]; wishlistId: string; ownerName: string; me: Me; sort: Sort };
+
+/** Lists free items first, then taken items under a label, then the items the owner removed. */
+function Items({ items, sort, ...props }: ItemsProps) {
+  const { free, taken, removed } = takenGroups(items, sort);
+  const row = (item: GiftItem) => <ItemRow key={item.id} item={item} {...props} />;
+
+  return (
+    <ul className={`${cardGrid} pt-1`}>
+      {free.map(row)}
+      {taken.length > 0 && (
+        <li className='col-span-full mx-1 mt-2'>
+          <h2 className='m-0 text-[13px] font-bold tracking-wide text-muted uppercase'>Already taken</h2>
+        </li>
+      )}
+      {taken.map(row)}
+      {removed.map(row)}
+    </ul>
+  );
+}
+
 export function TheirList({ id, me }: { id: string; me: Me }) {
   const { data, error, isLoading, mutate } = useWishlist(id);
   const ownerName = data?.ownerName.split(' ')[0] ?? '';
@@ -218,12 +328,7 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
         </div>
       )}
 
-      <ul className={`${cardGrid} pt-1`}>
-        {data
-          && sortItems(data.items, sort).map(item => (
-            <ItemRow key={item.id} item={item} wishlistId={data.id} ownerName={ownerName} me={me} />
-          ))}
-      </ul>
+      {data && <Items items={data.items} wishlistId={data.id} ownerName={ownerName} me={me} sort={sort} />}
     </Screen>
   );
 }

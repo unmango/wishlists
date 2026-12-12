@@ -83,6 +83,8 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 			[(Socks, null, [Bob]), (BoardGame, GroupGift, [Bob, Cy])],
 			purchases.Copies.Select(x => (x.ItemId, x.GroupGiftId, x.MemberIds.ToArray())).ToArray(),
 			(x, y) => x.ItemId == y.ItemId && x.GroupGiftId == y.GroupGiftId && x.Item3.SequenceEqual(y.Item3));
+		var groupGift = purchases.GroupGift(GroupGift)!;
+		Assert.Equal((25.50m, null), (groupGift.ShareOf(Bob), groupGift.ShareOf(Cy)));
 	}
 
 	public static TheoryData<string> EventTypes() => new(AppliedEventTypes().Select(x => x.Name));
