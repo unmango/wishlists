@@ -3,7 +3,7 @@ import { compareVersions, FAILED, stepper } from './stepper.js';
 const REPO = 'https://api.github.com/repos/unmango/wishlists';
 const PIN = 'https://raw.githubusercontent.com/UnstoppableMango/the-cluster/main/apps/wishlists/oci-repository.yml';
 const APP = 'https://wishlists.thecluster.io';
-// The public Gatus page. Leave it empty until the maintainer gives Gatus a public host.
+// Empty until Gatus has a public host.
 const STATUS_PAGE = '';
 
 const get = async (url, as = 'json') => {
@@ -11,10 +11,10 @@ const get = async (url, as = 'json') => {
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
   return response[as]();
 };
-// Turns a thrown lookup into FAILED, so one hiccup costs only the steps that need it.
+// One failed lookup costs only the steps that need it.
 const attempt = promise => promise.catch(() => FAILED);
 
-/** Finds the oldest release whose tag contains the commit. Tags only ever gain commits, so a binary search finds it. */
+/** Binary search: a newer tag contains every commit an older one does. */
 async function releaseContaining(commit) {
   const tags = (await get(`${REPO}/releases?per_page=100`))
     .map(r => r.tag_name)
@@ -71,7 +71,7 @@ async function render() {
   const lookups = await lookUp(number);
   const { steps, stop, appDown } = stepper(lookups);
   const statusLink = appDown && STATUS_PAGE ? ` <a href="${STATUS_PAGE}">See the status page.</a>` : '';
-  // The title is the only text from outside, so the page sets it as text, never as HTML.
+  // The title is untrusted, so set it as text.
   main.innerHTML = `<h1></h1>${stop ? `<p class="stop">${stop}</p>` : ''}<ol>${
     steps.map(({ name, status }, i) =>
       `<li class="${status}"${status === 'current' ? ' aria-current="step"' : ''}>

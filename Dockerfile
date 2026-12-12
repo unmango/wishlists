@@ -28,7 +28,7 @@ RUN dotnet restore --locked-mode
 COPY src/UnMango.Wishlists.Api/ ./
 COPY --from=web /work/dist ./wwwroot
 
-# CI passes the release version, so /api/version matches the image tag. Declared here so it keeps the layers above cached.
+# Declared late so a new version keeps the layers above cached.
 ARG VERSION=0.0.0
 RUN dotnet publish \
     --no-restore \

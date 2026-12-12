@@ -25,7 +25,7 @@ internal static class WishlistsApi
 				configuration["StatusPage:Url"],
 				configuration["StatusPage:EndpointKey"]))).AllowAnonymous();
 
-			// The rollout tracker reads it from another host, so only this endpoint lets any origin read it.
+			// The rollout tracker reads this cross-origin.
 			endpoints.MapGet("/version", (HttpResponse response) => {
 				response.Headers.AccessControlAllowOrigin = "*";
 				return TypedResults.Ok(AppVersion.Current);

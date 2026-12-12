@@ -102,11 +102,11 @@ public sealed record StatusPage(string? Url, string? Badge)
 	}
 }
 
-/// <summary>The release the app runs, set at build time. A local build reports 0.0.0.</summary>
+/// <summary>The app's release version.</summary>
 public sealed record AppVersion(string Version)
 {
 	public static readonly AppVersion Current = new(
 		typeof(AppVersion).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion
-			// The SDK appends "+<commit>" when it finds the source revision; the tracker compares only the version.
+			// The SDK appends "+<commit>".
 			.Split('+')[0]);
 }

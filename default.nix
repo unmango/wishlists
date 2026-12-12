@@ -36,7 +36,7 @@ let
   };
   api = pkgs.buildDotnetModule {
     pname = "api";
-    # release-please keeps package.json at the release version; /api/version reports it.
+    # release-please keeps package.json at the release version.
     inherit (builtins.fromJSON (builtins.readFile ./package.json)) version;
     src = pkgs.lib.cleanSource ./.;
 

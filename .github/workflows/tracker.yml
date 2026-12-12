@@ -13,7 +13,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Publishes tracker/ as it stands to GitHub Pages. The page needs no build.
   publish:
     runs-on: ubuntu-latest
     permissions:
