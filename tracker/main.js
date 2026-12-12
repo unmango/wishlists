@@ -44,15 +44,26 @@ async function releaseContaining(commit) {
   return tags[lo] ?? null;
 }
 
+async function closingCommit(events) {
+  const closed = events.findLast(e => e.event === 'closed');
+  if (!closed || closed.commit_id) return closed?.commit_id ?? null;
+  // GitHub leaves commit_id empty when a PR's closing keyword closes the issue, so take the PR merged just before.
+  const at = Date.parse(closed.created_at);
+  const pr = events
+    .map(e => e.source?.issue?.pull_request)
+    .findLast(pr => pr?.merged_at && at - Date.parse(pr.merged_at) >= 0 && at - Date.parse(pr.merged_at) < 60_000);
+  return pr ? (await get(pr.url)).merge_commit_sha : null;
+}
+
 async function lookUp(number) {
   const [issue, timeline, pinned, live] = await Promise.all([
     attempt(get(`${REPO}/issues/${number}`)),
     attempt(
-      getAll(`${REPO}/issues/${number}/timeline?per_page=100`).then(events => ({
+      getAll(`${REPO}/issues/${number}/timeline?per_page=100`).then(async events => ({
         openPr: events.some(e =>
           e.event === 'cross-referenced' && e.source?.issue?.pull_request && e.source.issue.state === 'open'
         ),
-        closingCommit: events.findLast(e => e.event === 'closed')?.commit_id ?? null,
+        closingCommit: await closingCommit(events),
         planned: events.some(e => e.event === 'labeled' && READY.includes(e.label?.name)),
       })),
     ),
