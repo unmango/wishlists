@@ -6,7 +6,7 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<InvariantGlobalization>true</InvariantGlobalization>
 		<RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-		<!-- CI and the nix build set the release version; a local build reports one older than any release. -->
+		<!-- Builds override this. 0.0.0 marks a local build older than any release. -->
 		<Version>0.0.0</Version>
 	</PropertyGroup>
 
