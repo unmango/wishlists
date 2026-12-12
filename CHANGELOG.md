@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.12](https://github.com/unmango/wishlists/compare/v0.1.11...v0.1.12) (2026-12-12)
+
+
+### Features
+
+* tell members about outages and keep a read-only saved copy ([#551](https://github.com/unmango/wishlists/issues/551)) ([b40d426](https://github.com/unmango/wishlists/commit/b40d4268f73d534ad242081486908da89d1f556f))
+
+
+### Documentation
+
+* **context:** define Outage, Offline, Saved copy and Status page ([#550](https://github.com/unmango/wishlists/issues/550)) ([530b5cf](https://github.com/unmango/wishlists/commit/530b5cfe94b551f52666f75c3b79cfb254572c66))
+
+
+### Continuous Integration
+
+* join CI through flakeModules.ci ([#553](https://github.com/unmango/wishlists/issues/553)) ([736a911](https://github.com/unmango/wishlists/commit/736a911fc208e58c87429f3f9cfa46b52a555af6))
+
 ## [0.1.11](https://github.com/unmango/wishlists/compare/v0.1.10...v0.1.11) (2026-12-08)
 
 
