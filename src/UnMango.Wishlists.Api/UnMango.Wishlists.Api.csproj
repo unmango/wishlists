@@ -9,10 +9,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Marten" Version="9.62.0" />
-		<PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="11.0.0" />
-		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.0" />
-		<PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.0" PrivateAssets="all" />
+		<PackageReference Include="Marten" Version="9.64.0" />
+		<PackageReference Include="Microsoft.AspNetCore.Authentication.Google" Version="11.0.1" />
+		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+		<PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1" PrivateAssets="all" />
 		<PackageReference Include="Vite.AspNetCore" Version="2.4.1" />
 	</ItemGroup>
 
