@@ -6,7 +6,7 @@ import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnai
 import { copyState } from '../copies';
 import { formatPrice, linkHost } from '../format';
 import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
-import { sortItems } from '../sorting/sorts';
+import { type Sort, takenGroups } from '../sorting/sorts';
 
 const firstName = (name: string) => name.split(' ')[0] || 'Someone';
 const outline =
@@ -185,6 +185,27 @@ function ItemRow(
   );
 }
 
+type ItemsProps = { items: GiftItem[]; wishlistId: string; ownerName: string; me: Me; sort: Sort };
+
+/** Lists free items first, then taken items under a label, then the items the owner removed. */
+function Items({ items, sort, ...props }: ItemsProps) {
+  const { free, taken, removed } = takenGroups(items, sort);
+  const row = (item: GiftItem) => <ItemRow key={item.id} item={item} {...props} />;
+
+  return (
+    <ul className={`${cardGrid} pt-1`}>
+      {free.map(row)}
+      {taken.length > 0 && (
+        <li className='col-span-full mx-1 mt-2'>
+          <h2 className='m-0 text-[13px] font-bold tracking-wide text-muted uppercase'>Already taken</h2>
+        </li>
+      )}
+      {taken.map(row)}
+      {removed.map(row)}
+    </ul>
+  );
+}
+
 export function TheirList({ id, me }: { id: string; me: Me }) {
   const { data, error, isLoading, mutate } = useWishlist(id);
   const ownerName = data?.ownerName.split(' ')[0] ?? '';
@@ -218,12 +239,7 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
         </div>
       )}
 
-      <ul className={`${cardGrid} pt-1`}>
-        {data
-          && sortItems(data.items, sort).map(item => (
-            <ItemRow key={item.id} item={item} wishlistId={data.id} ownerName={ownerName} me={me} />
-          ))}
-      </ul>
+      {data && <Items items={data.items} wishlistId={data.id} ownerName={ownerName} me={me} sort={sort} />}
     </Screen>
   );
 }

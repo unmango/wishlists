@@ -1,3 +1,4 @@
+import { isTaken } from '../copies';
 import { toNumber } from '../format';
 
 type Sortable = { reallyWant: boolean; price?: number | string | null };
@@ -37,4 +38,19 @@ export function sortLabel(sort: Sort, ownerName: string | undefined): string {
 export function sortItems<T extends Sortable>(items: readonly T[], sort: Sort): T[] {
   const compare = choices[sort].compare;
   return compare ? [...items].sort(compare) : [...items];
+}
+
+type GroupSortable = Sortable & { quantity: number | string; copies: readonly unknown[]; removedByOwner: boolean };
+
+/**
+ * How a gift-giver sees another member's wishlist: free and partly taken items, then taken items, then the items
+ * the owner removed. The sort orders the items inside each group.
+ */
+export function takenGroups<T extends GroupSortable>(items: readonly T[], sort: Sort) {
+  const sorted = sortItems(items, sort);
+  return {
+    free: sorted.filter(x => !x.removedByOwner && !isTaken(x)),
+    taken: sorted.filter(x => !x.removedByOwner && isTaken(x)),
+    removed: sorted.filter(x => x.removedByOwner),
+  };
 }
