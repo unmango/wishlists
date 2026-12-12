@@ -1,8 +1,8 @@
 [
   {
     "pname": "FastExpressionCompiler",
-    "version": "5.4.1",
-    "hash": "sha256-EHbvGwIzJznZdmmn7f1Oifrlip4RfpcA1K/xnTSil5U="
+    "version": "6.0.0",
+    "hash": "sha256-2Ma/A62Kj7oyVbMv5gGIBB57813ui/SS8kocv1xhfRg="
   },
   {
     "pname": "ImTools",
@@ -11,28 +11,28 @@
   },
   {
     "pname": "JasperFx",
-    "version": "2.101.0",
-    "hash": "sha256-Ev+PijWdurcVe1WDNkGMIw9E4Z7s9pOl2TzutPFb7pQ="
+    "version": "3.20.1",
+    "hash": "sha256-yvY+0lFEbuMTBa2APXO69QcinB83hqY62xtSJFb1s7k="
   },
   {
     "pname": "JasperFx",
-    "version": "2.102.0",
-    "hash": "sha256-0mw3U2aX+xOZ92juEw/f+sb+8boQxQKVbERZgP1L510="
+    "version": "3.24.1",
+    "hash": "sha256-DNANUtb3ilHNsJpgVGtvYQOU3CBqfH4V6svJzZbcroQ="
   },
   {
     "pname": "JasperFx.Events",
-    "version": "2.101.0",
-    "hash": "sha256-kyrKtrhDW6S6SmjIJ2v9L2CdgxR/GmJ9l5OPzPAWyPI="
+    "version": "3.20.1",
+    "hash": "sha256-keVSnJDzxeOSXC5axQJD2hga61g9qO8TfSSLSTTJCYM="
   },
   {
     "pname": "JasperFx.Events",
-    "version": "2.102.0",
-    "hash": "sha256-zyXD/29cIywWM0q4vkWPpVxGQATgi3avNVsIJr3c720="
+    "version": "3.24.1",
+    "hash": "sha256-q9WZ7FvK6MhKNUXUvZKsH9H0oEvbtayr3FpOplIYX+8="
   },
   {
     "pname": "Marten",
-    "version": "9.62.0",
-    "hash": "sha256-P4xfDYeBi0Ewz25oiSZnUfVMO0heLT5h7YDfVACQRqY="
+    "version": "10.0.1",
+    "hash": "sha256-Ko8Gsd2CQMLE9PZaf5ND9q1aipq32Mtb4qAKjKdw0BQ="
   },
   {
     "pname": "Microsoft.AspNetCore.Authentication.Google",
@@ -46,8 +46,8 @@
   },
   {
     "pname": "Microsoft.Bcl.TimeProvider",
-    "version": "10.0.0",
-    "hash": "sha256-VsZWUf7vpFKA6YQ4/o4SQp4agZcYuzV8gTtaNhYwkxI="
+    "version": "11.0.0",
+    "hash": "sha256-+CDLLl54twOB0aZ0UW3uxP2LkcSsUdlRublWSoHJwOI="
   },
   {
     "pname": "Microsoft.Extensions.ApiDescription.Server",
@@ -71,8 +71,8 @@
   },
   {
     "pname": "NetTopologySuite",
-    "version": "2.5.0",
-    "hash": "sha256-nIjkrfQwb8BDbtyLFoKLn5+KklbfW60Dxb1Op9t58lM="
+    "version": "2.6.0",
+    "hash": "sha256-HxcqD0KfYhRt0jlGQSU6T+D6HF29yckqg3PEPHygRc4="
   },
   {
     "pname": "NetTopologySuite.IO.PostGis",
@@ -81,28 +81,13 @@
   },
   {
     "pname": "Npgsql",
-    "version": "8.0.6",
-    "hash": "sha256-HebK3NmiuFvq6KfjNwpUs6B/RqA5Uwl9QzTRfaOrK34="
-  },
-  {
-    "pname": "Npgsql",
-    "version": "9.0.4",
-    "hash": "sha256-YH2QYLe56dH6NNGgSwLIaHefjkKQLh0Sf4vMWoJciyU="
+    "version": "11.0.0",
+    "hash": "sha256-Ds+iWnJgUWj89GcxiI2mSvd2pMklmr22tM80zuX8TzQ="
   },
   {
     "pname": "Npgsql.NetTopologySuite",
-    "version": "9.0.4",
-    "hash": "sha256-kXU1G1PfikLs5suL9nuo6rpNSrMrjO/VTV9yYAAO42k="
-  },
-  {
-    "pname": "Patched.DistributedLock.Core",
-    "version": "1.0.11",
-    "hash": "sha256-KBOFPJhccg4j6mdsXLn+wJc4n165yhWLECwj7HUudG0="
-  },
-  {
-    "pname": "Patched.DistributedLock.Postgres",
-    "version": "1.3.3",
-    "hash": "sha256-vUXNd6+kmyvO4VJTc9lxphPyWZ4ruiBj9L7MDvbQsPA="
+    "version": "11.0.0",
+    "hash": "sha256-IXLcDEoGjAlHc4s+XC3UesUS1COkhhSAo+/QrQBWoPk="
   },
   {
     "pname": "Polly.Core",
@@ -131,17 +116,17 @@
   },
   {
     "pname": "Weasel.Core",
-    "version": "9.51.0",
-    "hash": "sha256-uvkoL/g30iFFq2oPGcR2p+t3JazlFFDcfm9P8scch3E="
+    "version": "10.0.1",
+    "hash": "sha256-ar/BeidotGVFzP7UPuvEIqoMsbXhmFZBALtKm9zwexg="
   },
   {
     "pname": "Weasel.Postgresql",
-    "version": "9.51.0",
-    "hash": "sha256-fmaDVBZ/ccAR/ohCPftOsvej4PAdb6+lGYqcpV+r5aI="
+    "version": "10.0.1",
+    "hash": "sha256-WSgLKZb+0m/3X4v7Gp3kG7mUGax/a/qwqnDyYTsR56I="
   },
   {
     "pname": "Weasel.Storage",
-    "version": "9.51.0",
-    "hash": "sha256-95CMxzhn4GD6wsgww7YSsTdeHyBoKlotA5OdvVP9b1I="
+    "version": "10.0.1",
+    "hash": "sha256-ErH4ec3fwbcvUeImUD9c63eSQnnje+E6W23rOX/zAFk="
   }
 ]
