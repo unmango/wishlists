@@ -31,18 +31,18 @@
   },
   {
     "pname": "Marten",
-    "version": "9.62.0",
-    "hash": "sha256-P4xfDYeBi0Ewz25oiSZnUfVMO0heLT5h7YDfVACQRqY="
+    "version": "9.64.0",
+    "hash": "sha256-TOILOiWHqtzx33OVYSJLNoQNuWW3Hql2mqnhM8nR7ow="
   },
   {
     "pname": "Microsoft.AspNetCore.Authentication.Google",
-    "version": "11.0.0",
-    "hash": "sha256-vh0GRzUXbkYKlLNoCzW0ScOcCu1/VYi6x4pGOXa8ck0="
+    "version": "11.0.1",
+    "hash": "sha256-YuRYONGPoCkwYjWuHKeN13YnS+kkcfciERcO+9jkA34="
   },
   {
     "pname": "Microsoft.AspNetCore.OpenApi",
-    "version": "11.0.0",
-    "hash": "sha256-Y0VBsnnXsVmWEpo6O8PPBGwg0uW3mqxtRafN2ZNYIFI="
+    "version": "11.0.1",
+    "hash": "sha256-crrcWKjJZJPLWPFuIgLIUghRETAKK3FH4ToVEVSGQek="
   },
   {
     "pname": "Microsoft.Bcl.TimeProvider",
@@ -51,8 +51,8 @@
   },
   {
     "pname": "Microsoft.Extensions.ApiDescription.Server",
-    "version": "11.0.0",
-    "hash": "sha256-t8SpxME6wsYXyHf425T2uMdHmu8PQn/8QFYHUPQcC7U="
+    "version": "11.0.1",
+    "hash": "sha256-EEgdFulok0rufBLbOcfFwsIwaBFf1LPbiT1Gs/Xv/4Q="
   },
   {
     "pname": "Microsoft.IO.RecyclableMemoryStream",
