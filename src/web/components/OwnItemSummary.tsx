@@ -20,7 +20,7 @@ export function OwnItemSummary({ item }: { item: OwnItem }) {
           {item.reallyWant && <ReallyWantStar label='Really want' />}
           <span className='text-base font-medium break-words'>{item.name}</span>
         </div>
-        <div className='truncate text-[13px] text-muted'>{itemMeta(item)}</div>
+        <div className='truncate text-[13px] text-muted md:whitespace-normal'>{itemMeta(item)}</div>
       </div>
       <div className='text-[15px] font-bold'>{formatPrice(item.price)}</div>
     </>

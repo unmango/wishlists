@@ -32,13 +32,13 @@ export function ReallyWantStar({ label }: { label: string }) {
   return <FontAwesomeIcon icon={faStar} className='text-sm text-accent' aria-label={label} title={label} />;
 }
 
-/** Page frame: a phone-width column with room for the tab bar, widened on tablets and computers. */
+/** Page frame: a phone-width column with room for the tab bar. Tablets and computers widen it. */
 export function Screen({ children }: { children: ReactNode }) {
   return <div className='mx-auto min-h-svh max-w-md pb-28 md:max-w-[1150px] md:pb-12'>{children}</div>;
 }
 
-/** Lays out cards in one column on phones, and as many ~240px columns as fit on wider screens. */
-export const cardGrid = 'grid grid-cols-1 gap-2.5 px-4 md:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] md:gap-3';
+/** Lays out cards in one column on phones, and in as many ~230px columns as wider screens hold. */
+export const cardGrid = 'grid grid-cols-1 gap-2.5 px-4 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-3';
 
 export function PageHeader({ eyebrow, title, action }: { eyebrow?: string; title: string; action?: ReactNode }) {
   return (
