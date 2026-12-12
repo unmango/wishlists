@@ -102,9 +102,10 @@ export function useRenameWishlist() {
 export type GiftAction =
   | { kind: 'mark' | 'unmark' }
   | { kind: 'start'; fromMine: boolean }
-  | { kind: 'chipIn' | 'leave'; groupGiftId: string };
+  | { kind: 'chipIn' | 'leave'; groupGiftId: string }
+  | { kind: 'share'; groupGiftId: string; amount: number | null };
 
-/** Marks a copy bought, unmarks it, starts or opens a group gift, chips in on one or leaves one. */
+/** Marks a copy bought, unmarks it, starts or opens a group gift, chips in on one, leaves one or sets my share in one. */
 export function useGiftAction(wishlistId: string, itemId: string) {
   const refresh = useRefreshMarks(wishlistId);
   return useSWRMutation(['gift-action', itemId], async (_, { arg }: { arg: GiftAction }) => {
@@ -129,7 +130,13 @@ export function useGiftAction(wishlistId: string, itemId: string) {
           await call('/api/wishlists/{id}/items/{itemId}/group-gifts/{groupGiftId}', {
             params: { path: { ...path, groupGiftId: arg.groupGiftId } },
           });
+          break;
         }
+        case 'share':
+          await client.PUT('/api/wishlists/{id}/items/{itemId}/group-gifts/{groupGiftId}/share', {
+            params: { path: { ...path, groupGiftId: arg.groupGiftId } },
+            body: { amount: arg.amount },
+          });
       }
     } finally {
       // Refresh even on a conflict, so the list shows who took the copy first.

@@ -226,6 +226,33 @@
             "GroupGiftId": "0195a000-0000-7000-8000-0000000000d2",
             "MemberId": "0195a000-0000-7000-8000-00000000b001"
           }
+        },
+        {
+          "type": "share_set",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.ShareSet, UnMango.Wishlists.Api",
+          "data": {
+            "GroupGiftId": "0195a000-0000-7000-8000-0000000000d1",
+            "MemberId": "0195a000-0000-7000-8000-00000000c001",
+            "Amount": 10
+          }
+        },
+        {
+          "type": "share_set",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.ShareSet, UnMango.Wishlists.Api",
+          "data": {
+            "GroupGiftId": "0195a000-0000-7000-8000-0000000000d1",
+            "MemberId": "0195a000-0000-7000-8000-00000000c001",
+            "Amount": null
+          }
+        },
+        {
+          "type": "share_set",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.ShareSet, UnMango.Wishlists.Api",
+          "data": {
+            "GroupGiftId": "0195a000-0000-7000-8000-0000000000d1",
+            "MemberId": "0195a000-0000-7000-8000-00000000b001",
+            "Amount": 25.50
+          }
         }
       ]
     }
