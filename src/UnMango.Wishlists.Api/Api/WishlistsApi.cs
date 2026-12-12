@@ -292,7 +292,7 @@ internal static class WishlistsApi
 						x.Item.Id, x.Item.Name, x.Item.Link, x.Item.Price, x.Item.Notes, x.Item.ReallyWant, x.Item.Removed,
 						ThumbnailPath.For(x.Item), x.Item.Quantity, x.Item.GoodForGroupGift,
 						x.Copies
-							.Select(c => new GiftCopy(c.GroupGiftId, c.MemberIds.Select(m => new Giver(m, names.GetValueOrDefault(m, ""))).ToList()))
+							.Select(c => new GiftCopy(c.GroupGiftId, c.MemberIds.Select(m => new Giver(m, names.GetValueOrDefault(m, ""), c.ShareOf(m))).ToList()))
 							.ToList()))
 					.ToList();
 
@@ -377,12 +377,32 @@ internal static class WishlistsApi
 				CancellationToken cancellationToken
 			) => ChangeMarksAsync(user, session, id, itemId, currentOnly: false, cancellationToken, (purchases, _, memberId) =>
 				purchases.GroupGift(groupGiftId)?.MemberIds.Contains(memberId) == true ? [new LeftGroupGift(groupGiftId, memberId)] : []));
+
+			item.MapPut("/group-gifts/{groupGiftId:guid}/share", (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromRoute] Guid id,
+				[FromRoute] Guid itemId,
+				[FromRoute] Guid groupGiftId,
+				[FromBody] SetShare req,
+				CancellationToken cancellationToken
+			) => req.Share is { } share && (share <= 0 || decimal.Round(share, 2) != share)
+				? Task.FromResult<Results<NoContent, NotFound, ProblemHttpResult>>(TypedResults.Problem(
+					statusCode: StatusCodes.Status400BadRequest,
+					title: "Your share must be more than zero, with at most two decimals."))
+				: ChangeMarksAsync(user, session, id, itemId, currentOnly: false, cancellationToken,
+					(purchases, _, memberId) =>
+						purchases.GroupGift(groupGiftId) is not { } gift || gift.ItemId != itemId ? null
+						: gift.ShareOf(memberId) == req.Share ? []
+						: [new ShareSet(groupGiftId, memberId, req.Share)],
+					refuse: (purchases, memberId) => purchases.GroupGift(groupGiftId)?.MemberIds.Contains(memberId) == false));
 		}
 	}
 
 	/// <summary>
 	/// Decides and saves a change to the marks on someone else's item. <paramref name="change" /> returns the events to append,
-	/// none when the change already happened, or null when it can't happen.
+	/// none when the change already happened, or null when it can't happen. <paramref name="refuse" /> forbids a change
+	/// that can happen but isn't the caller's to make.
 	/// </summary>
 	private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> ChangeMarksAsync(
 		ClaimsPrincipal user,
@@ -391,7 +411,8 @@ internal static class WishlistsApi
 		Guid itemId,
 		bool currentOnly,
 		CancellationToken cancellationToken,
-		Func<PurchasesView, WishlistItem, Guid, object[]?> change
+		Func<PurchasesView, WishlistItem, Guid, object[]?> change,
+		Func<PurchasesView, Guid, bool>? refuse = null
 	) {
 		var memberId = user.MemberId;
 		var wishlist = await session.LoadAsync<WishlistView>(wishlistId, cancellationToken);
@@ -399,11 +420,18 @@ internal static class WishlistsApi
 		if (wishlist!.OwnerId == memberId) return OwnerForbidden();
 
 		var stream = await session.Events.FetchForWriting<PurchasesView>(wishlist.PurchasesId, cancellationToken);
-		var events = change(stream.Aggregate ?? new(wishlist.PurchasesId, wishlist.Id, []), wishlistItem, memberId);
+		var purchases = stream.Aggregate ?? new(wishlist.PurchasesId, wishlist.Id, []);
+		var events = change(purchases, wishlistItem, memberId);
 		if (events is null) {
 			return TypedResults.Problem(
 				statusCode: StatusCodes.Status409Conflict,
 				title: "Someone changed this item. Check the list and try again.");
+		}
+
+		if (refuse?.Invoke(purchases, memberId) == true) {
+			return TypedResults.Problem(
+				statusCode: StatusCodes.Status403Forbidden,
+				title: "Only gift-givers in this group gift can change their share.");
 		}
 
 		stream.AppendMany(events);
