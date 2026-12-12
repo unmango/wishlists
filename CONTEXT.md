@@ -64,6 +64,10 @@ _Avoid_: shared gift, pool, split
 Join a group gift. Anyone in a group gift may leave it.
 _Avoid_: contribute, pledge, join
 
+**Share**:
+The amount one gift-giver puts into a group gift, set only by that gift-giver and optional. When the item has a price and a set quantity, the shares are counted against it to show what's still needed, and a group gift whose shares reach the price is covered. Going over the price is allowed. A gift-giver who leaves takes their share with them. Visible to every member except the owner.
+_Avoid_: contribution, pledge, split, amount
+
 **Good for a group gift**:
 A flag the owner sets on an item they'd welcome group gifts for. Only a hint: a gift-giver may still mark a copy bought alone.
 _Avoid_: group item, expensive
