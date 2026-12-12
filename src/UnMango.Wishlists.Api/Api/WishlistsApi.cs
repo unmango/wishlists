@@ -25,6 +25,12 @@ internal static class WishlistsApi
 				configuration["StatusPage:Url"],
 				configuration["StatusPage:EndpointKey"]))).AllowAnonymous();
 
+			// The rollout tracker reads this cross-origin.
+			endpoints.MapGet("/version", (HttpResponse response) => {
+				response.Headers.AccessControlAllowOrigin = "*";
+				return TypedResults.Ok(AppVersion.Current);
+			}).AllowAnonymous();
+
 			endpoints.MapGet("/me", async Task<Results<Ok<Me>, UnauthorizedHttpResult>> (
 				ClaimsPrincipal user,
 				[FromServices] IQuerySession session,
