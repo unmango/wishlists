@@ -24,15 +24,16 @@ function App() {
   if (error) return isTrouble(error) ? <OutagePage /> : <ErrorMessage error={error} />;
   if (!me) return <SignIn />;
 
+  // Wider screens pin the tab bar along the top, so this padding keeps the page below it.
   return (
-    <>
+    <div className='md:pt-12'>
       <ReadOnlyBanner theirs={route.name === 'list' && !ownList} />
       {route.name === 'family' && <Family me={me} />}
       {route.name === 'list' && !ownList && <TheirList key={route.id} id={route.id} me={me} />}
       {route.name === 'mine' && <MyList />}
       {route.name === 'buying' && <Buying />}
       <TabBar active={route.name} />
-    </>
+    </div>
   );
 }
 

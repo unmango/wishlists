@@ -2,7 +2,7 @@ import { faCheck, faChevronLeft, faPeopleGroup } from '@fortawesome/free-solid-s
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import type { GiftCopy, GiftItem, Me } from '../api';
 import { SortMenu } from '../components/SortMenu';
-import { Card, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
+import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
 import { copyState } from '../copies';
 import { formatPrice, linkHost } from '../format';
 import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
@@ -10,7 +10,7 @@ import { sortItems } from '../sorting/sorts';
 
 const firstName = (name: string) => name.split(' ')[0] || 'Someone';
 const outline =
-  'h-11 flex-1 rounded-[10px] border-[1.5px] border-primary bg-card text-[15px] font-medium text-primary disabled:opacity-50';
+  'h-11 flex-1 rounded-[10px] border-[1.5px] border-primary bg-card text-[15px] font-medium text-primary disabled:opacity-50 md:flex-auto md:px-3 md:whitespace-nowrap';
 const chip = 'h-11 rounded-[10px] bg-chip px-3.5 text-sm text-soft disabled:opacity-50';
 
 type CopyProps = {
@@ -98,9 +98,10 @@ function ItemRow(
 
   return (
     <li>
-      <Card className={`flex flex-col gap-2.5 px-4 py-3.5 ${item.removedByOwner ? 'opacity-70' : ''}`}>
-        <div className='flex items-start gap-2.5'>
-          <Thumbnail src={item.thumbnail} />
+      <Card className={`flex h-full flex-col gap-2.5 px-4 py-3.5 ${item.removedByOwner ? 'opacity-70' : ''}`}>
+        {/* On wider screens this block takes the card's spare height, which pins the controls below it to the bottom. */}
+        <div className='flex items-start gap-2.5 md:flex-1 md:flex-wrap md:content-start'>
+          <Thumbnail src={item.thumbnail} cardTop />
           <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
             <div className='flex items-center gap-1.5'>
               {item.reallyWant && <ReallyWantStar label={`${ownerName} really wants this`} />}
@@ -148,7 +149,7 @@ function ItemRow(
         )}
 
         {open && (
-          <div className='flex gap-2'>
+          <div className='flex gap-2 md:flex-wrap'>
             <button type='button' disabled={busy} onClick={() => act({ kind: 'mark' })} className={outline}>
               {item.copies.length > 0 && quantity > 1 ? 'I’ll get one' : 'I’ll get this'}
             </button>
@@ -213,7 +214,7 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
         </div>
       )}
 
-      <ul className='flex flex-col gap-2.5 px-4 pt-1'>
+      <ul className={`${cardGrid} pt-1`}>
         {data
           && sortItems(data.items, sort).map(item => (
             <ItemRow key={item.id} item={item} wishlistId={data.id} ownerName={ownerName} me={me} />

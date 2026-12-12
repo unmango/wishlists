@@ -7,7 +7,7 @@ import { ItemSheet } from '../components/ItemSheet';
 import { OwnItemSummary } from '../components/OwnItemSummary';
 import { ReorderList } from '../components/ReorderList';
 import { SortMenu } from '../components/SortMenu';
-import { Card, ErrorMessage, Loading, PageHeader, Screen } from '../components/ui';
+import { Card, cardGrid, ErrorMessage, Loading, PageHeader, Screen } from '../components/ui';
 import { useMyWishlist, useReadOnly, useRenameWishlist, useReorderItems, useSort } from '../hooks';
 import { type PickedFile, readCsvFile } from '../import/csvImport';
 import { sortItems } from '../sorting/sorts';
@@ -149,15 +149,15 @@ export function MyList() {
           />
         )
         : (
-          <ul className='flex flex-col gap-2.5 px-4'>
+          <ul className={cardGrid}>
             {data && sortItems(data.items, sort).map(item => (
               <li key={item.id}>
-                <Card>
+                <Card className='h-full'>
                   <button
                     type='button'
                     onClick={() => setSheetItem(item)}
                     disabled={readOnly}
-                    className='flex w-full items-center gap-2.5 px-4 py-3.5 text-left text-ink'
+                    className='flex w-full items-center gap-2.5 px-4 py-3.5 text-left text-ink md:h-full md:flex-wrap md:content-start md:items-start'
                   >
                     <OwnItemSummary item={item} />
                   </button>
@@ -177,7 +177,7 @@ export function MyList() {
         <button
           type='button'
           onClick={() => setSheetItem(null)}
-          className='fixed right-[max(20px,calc(50vw-204px))] bottom-24 flex h-14 items-center gap-2 rounded-xl bg-primary px-5.5 text-base font-medium text-on-primary shadow-[0_6px_16px_rgba(0,0,0,0.25)]'
+          className='fixed right-[max(20px,calc(50vw-204px))] bottom-24 md:right-[max(20px,calc(50vw-555px))] md:bottom-8 flex h-14 items-center gap-2 rounded-xl bg-primary px-5.5 text-base font-medium text-on-primary shadow-[0_6px_16px_rgba(0,0,0,0.25)]'
         >
           <FontAwesomeIcon icon={faPlus} aria-hidden='true' />
           Add item
