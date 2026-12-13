@@ -19,14 +19,12 @@ export function Family({ me }: { me: Me }) {
   const { data, error, isLoading, mutate } = useMembers();
   const [youOpen, setYouOpen] = useState(false);
   const others = data?.filter(m => m.id !== me.id) ?? [];
-  // A chosen name is how the member wants to be greeted; a Google name gets its first word.
-  const greeting = me.chosenName ?? me.displayName.split(' ')[0];
 
   return (
     <Screen>
       <header className='mb-4 flex items-end gap-2 bg-hero px-5 pt-14 pb-6 text-white'>
         <div className='flex flex-1 flex-col gap-1'>
-          <div className='text-sm text-hero-muted'>Hi, {greeting}</div>
+          <div className='text-sm text-hero-muted'>Hi, {me.displayName}</div>
           <h1 className='m-0 font-display text-[32px] leading-tight font-extrabold tracking-tight'>Family</h1>
         </div>
         <button

@@ -26,7 +26,7 @@ describe('memberUsingName', () => {
 
 describe('parseDisplayName', () => {
   test('trims the name', () => {
-    expect(parseDisplayName('  Auntie A ')).toEqual({ success: true, data: 'Auntie A' });
+    expect(parseDisplayName('  Ace ')).toEqual({ success: true, data: 'Ace' });
   });
 
   test('turns a blank name into null, which clears it', () => {

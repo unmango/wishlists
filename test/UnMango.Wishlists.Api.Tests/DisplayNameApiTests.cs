@@ -31,11 +31,11 @@ public sealed class DisplayNameApiTests(AppFixture app)
 	public async Task Choosing_a_name_keeps_the_Google_name_beside_it() {
 		var (_, ada) = await app.JoinAsync("Ada");
 
-		var response = await ChooseAsync(ada, "  Auntie A  ");
+		var response = await ChooseAsync(ada, "  Ace  ");
 
 		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 		var me = (await response.Content.ReadFromJsonAsync<Me>(Ct))!;
-		Assert.Equal(("Ada Test", "Auntie A", "Auntie A"), (me.GoogleName, me.ChosenName, me.DisplayName));
+		Assert.Equal(("Ada Test", "Ace", "Ace"), (me.GoogleName, me.ChosenName, me.DisplayName));
 		Assert.Equal(me, await MeAsync(ada));
 	}
 
@@ -43,7 +43,7 @@ public sealed class DisplayNameApiTests(AppFixture app)
 	public async Task The_last_name_replaces_earlier_ones() {
 		var (_, ada) = await app.JoinAsync("Ada");
 
-		await ChooseAsync(ada, "Auntie A");
+		await ChooseAsync(ada, "Ace");
 		await ChooseAsync(ada, "Ada B");
 
 		Assert.Equal("Ada B", (await MeAsync(ada)).DisplayName);
@@ -52,7 +52,7 @@ public sealed class DisplayNameApiTests(AppFixture app)
 	[Fact]
 	public async Task Clearing_the_name_brings_back_the_Google_name() {
 		var (_, ada) = await app.JoinAsync("Ada");
-		await ChooseAsync(ada, "Auntie A");
+		await ChooseAsync(ada, "Ace");
 
 		var response = await ChooseAsync(ada, null);
 
@@ -71,6 +71,17 @@ public sealed class DisplayNameApiTests(AppFixture app)
 
 		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 		Assert.Equal("sam", (await MeAsync(bob)).DisplayName);
+	}
+
+	[Fact]
+	public async Task A_name_of_forty_characters_after_trimming_is_accepted() {
+		var (_, ada) = await app.JoinAsync("Ada");
+		var name = new string('x', 40);
+
+		var response = await ChooseAsync(ada, $"  {name}  ");
+
+		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+		Assert.Equal(name, (await MeAsync(ada)).ChosenName);
 	}
 
 	[Theory]
@@ -100,12 +111,12 @@ public sealed class DisplayNameApiTests(AppFixture app)
 		var subject = Guid.NewGuid().ToString("N");
 		var joined = await signIn.FindOrJoinAsync(new GoogleProfile(subject, $"{subject}@example.com", "Ada Test", "Ada", null), Ct);
 		var ada = app.SignedInAs(joined.Id);
-		await ChooseAsync(ada, "Auntie A");
+		await ChooseAsync(ada, "Ace");
 
 		await signIn.FindOrJoinAsync(new GoogleProfile(subject, $"{subject}@example.com", "Ada Renamed", "Ada", null), Ct);
 
 		var me = await MeAsync(ada);
-		Assert.Equal(("Ada Test", "Auntie A"), (me.GoogleName, me.ChosenName));
+		Assert.Equal(("Ada Test", "Ace"), (me.GoogleName, me.ChosenName));
 	}
 
 	[Fact]
@@ -122,16 +133,16 @@ public sealed class DisplayNameApiTests(AppFixture app)
 		var gift = await cy.GetFromJsonAsync<GiftWishlist>($"/api/wishlists/{adaList}", Ct);
 		await cy.PutAsync($"{groupGifts}/{gift!.Items.Single().Copies.Single().GroupGiftId}", null, Ct);
 
-		await ChooseAsync(ada, "Auntie A");
+		await ChooseAsync(ada, "Ace");
 		await ChooseAsync(bob, "Bobby");
 
 		var members = await cy.GetFromJsonAsync<List<Member>>("/api/members", Ct);
-		Assert.Equal("Auntie A", Assert.Single(members!, x => x.Id == adaId).DisplayName);
+		Assert.Equal("Ace", Assert.Single(members!, x => x.Id == adaId).DisplayName);
 		gift = await cy.GetFromJsonAsync<GiftWishlist>($"/api/wishlists/{adaList}", Ct);
-		Assert.Equal("Auntie A", gift!.OwnerName);
+		Assert.Equal("Ace", gift!.OwnerName);
 		Assert.Contains("Bobby", gift.Items.Single().Copies.Single().Givers.Select(x => x.Name));
 		var purchase = Assert.Single((await cy.GetFromJsonAsync<List<MyPurchase>>("/api/purchases/mine", Ct))!);
-		Assert.Equal("Auntie A", purchase.OwnerName);
+		Assert.Equal("Ace", purchase.OwnerName);
 		Assert.Equal(["Bobby"], purchase.Others);
 	}
 }
