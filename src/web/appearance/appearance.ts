@@ -1,59 +1,39 @@
 import type { Appearance } from '../api';
 
-/** The app's color variables, named without their `--wl-` prefix. */
-type Colors = Record<
-  | 'ground'
-  | 'card'
-  | 'ink'
-  | 'muted'
-  | 'soft'
-  | 'faint'
-  | 'line'
-  | 'field'
-  | 'chip'
-  | 'primary'
-  | 'primary-hover'
-  | 'on-primary'
-  | 'hero'
-  | 'hero-muted'
-  | 'accent'
-  | 'accent-soft'
-  | 'danger',
-  string
->;
-
 /** A theme's light or dark version. `bar` colors the phone's status bar through the theme-color meta tag. */
 export type Version = { colors: Colors; bar: string };
+
+/** The app's color variables, named without their `--wl-` prefix. Indigo's light version lists every one. */
+type Colors = Record<keyof typeof indigoLight, string>;
 
 export type Theme = { id: string; name: string; light: Version; dark: Version };
 
 export type Scheme = 'light' | 'dark';
 
+const indigoLight = {
+  'ground': '#f3f3f8',
+  'card': '#ffffff',
+  'ink': '#1a1b2e',
+  'muted': '#5a5c70',
+  'soft': '#3d3f52',
+  'faint': '#8b8da0',
+  'line': '#e2e3ec',
+  'field': '#cbccda',
+  'chip': '#ececf4',
+  'primary': '#2b2d6e',
+  'primary-hover': '#1c1d4d',
+  'on-primary': '#ffffff',
+  'hero': '#2b2d6e',
+  'hero-muted': '#d6d7f0',
+  'accent': '#d93b30',
+  'accent-soft': '#fdedeb',
+  'danger': '#8a1f1f',
+};
+
 const indigo: Theme = {
   id: 'indigo',
   name: 'Indigo',
-  light: {
-    bar: '#2b2d6e',
-    colors: {
-      'ground': '#f3f3f8',
-      'card': '#ffffff',
-      'ink': '#1a1b2e',
-      'muted': '#5a5c70',
-      'soft': '#3d3f52',
-      'faint': '#8b8da0',
-      'line': '#e2e3ec',
-      'field': '#cbccda',
-      'chip': '#ececf4',
-      'primary': '#2b2d6e',
-      'primary-hover': '#1c1d4d',
-      'on-primary': '#ffffff',
-      'hero': '#2b2d6e',
-      'hero-muted': '#d6d7f0',
-      'accent': '#d93b30',
-      'accent-soft': '#fdedeb',
-      'danger': '#8a1f1f',
-    },
-  },
+  light: { bar: '#2b2d6e', colors: indigoLight },
   dark: {
     bar: '#12131f',
     colors: {
