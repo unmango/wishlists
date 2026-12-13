@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace UnMango.Wishlists.Api.Domain;
 
-/// <param name="Name">Not a title: a wishlist starts untitled, whatever name this holds.</param>
+/// <param name="Name">Not a title: the view leaves a new wishlist untitled, whatever name this holds.</param>
 public sealed record WishlistCreated(Guid WishlistId, Guid OwnerId, string Name, Guid PurchasesId);
 
 /// <summary>The owner gave their wishlist a title.</summary>

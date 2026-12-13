@@ -154,11 +154,6 @@
             "Quantity": 2,
             "GoodForGroupGift": false
           }
-        },
-        {
-          "type": "wishlist_title_cleared",
-          "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistTitleCleared, UnMango.Wishlists.Api",
-          "data": {}
         }
       ]
     },
@@ -180,6 +175,32 @@
           "type": "wishlist_renamed",
           "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistRenamed, UnMango.Wishlists.Api",
           "data": { "Name": "Bob's list of board games, puzzles, books and anything with dinosaurs" }
+        }
+      ]
+    },
+    {
+      "id": "0195a000-0000-7000-8000-00000000c002",
+      "type": "wishlist_view",
+      "events": [
+        {
+          "type": "wishlist_created",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistCreated, UnMango.Wishlists.Api",
+          "data": {
+            "WishlistId": "0195a000-0000-7000-8000-00000000c002",
+            "OwnerId": "0195a000-0000-7000-8000-00000000c001",
+            "Name": "Cy's wishlist",
+            "PurchasesId": "0195a000-0000-7000-8000-00000000c003"
+          }
+        },
+        {
+          "type": "wishlist_renamed",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistRenamed, UnMango.Wishlists.Api",
+          "data": { "Name": "Cy's summer list" }
+        },
+        {
+          "type": "wishlist_title_cleared",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistTitleCleared, UnMango.Wishlists.Api",
+          "data": {}
         }
       ]
     },

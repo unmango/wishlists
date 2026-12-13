@@ -17,7 +17,7 @@ function RenameForm({ current, untitled, onDone }: { current: string | null; unt
   const [name, setName] = useState(current ?? '');
   const rename = useRenameWishlist();
 
-  // An empty title clears it, so the wishlist goes back to the owner's name.
+  // An empty box clears the title, and the app then names the wishlist after its owner.
   function submit(e: FormEvent) {
     e.preventDefault();
     void rename.trigger(name.trim() || null, { onSuccess: onDone });

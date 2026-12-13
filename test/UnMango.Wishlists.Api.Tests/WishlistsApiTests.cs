@@ -75,7 +75,7 @@ public sealed class WishlistsApiTests(AppFixture app)
 	}
 
 	[Fact]
-	public async Task A_60_character_title_fits() {
+	public async Task Owner_can_save_a_60_character_title() {
 		var (_, ada) = await app.JoinAsync("Ada");
 		var title = new string('a', 60);
 
