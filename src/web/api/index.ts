@@ -16,6 +16,7 @@ export type ItemRequest = components['schemas']['ItemRequest'];
 export type MyPurchase = components['schemas']['MyPurchase'];
 export type ImportResult = components['schemas']['ImportResult'];
 export type StatusPage = components['schemas']['StatusPage'];
+export type Appearance = components['schemas']['Appearance'];
 
 /** What members see when the server or the network fails them. */
 export const troubleMessage = 'Wishlists is having trouble right now.';

@@ -2,7 +2,13 @@ using System.Reflection;
 
 namespace UnMango.Wishlists.Api.Api;
 
-public sealed record Me(Guid Id, string Email, string DisplayName, string? AvatarUrl, Guid WishlistId);
+/// <param name="Appearance">Null until the member chooses one.</param>
+public sealed record Me(Guid Id, string Email, string DisplayName, string? AvatarUrl, Guid WishlistId, Appearance? Appearance);
+
+/// <summary>A member's theme, and whether it follows the phone's light or dark setting.</summary>
+/// <param name="ThemeId">Any well-formed id. The app shows its default theme for an id it doesn't know.</param>
+/// <param name="Mode"><c>phone</c>, <c>light</c> or <c>dark</c>.</param>
+public sealed record Appearance(string ThemeId, string Mode);
 
 public sealed record Member(
 	Guid Id,

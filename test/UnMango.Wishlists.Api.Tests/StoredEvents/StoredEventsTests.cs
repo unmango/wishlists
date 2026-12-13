@@ -68,7 +68,8 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 		var cyWishlist = await session.LoadAsync<WishlistView>(CyWishlist, Ct);
 		var purchases = await session.LoadAsync<PurchasesView>(AdaPurchases, Ct);
 
-		Assert.Equal(new MemberView(Ada, "100000000000000000001", "ada@example.com", "Ada Example", "https://example.com/ada.png"), ada);
+		Assert.Equal(new MemberView(Ada, "100000000000000000001", "ada@example.com", "Ada Example", "https://example.com/ada.png",
+			new AppearanceChosen("indigo", "dark")), ada);
 		Assert.Equal(new MemberView(Bob, "100000000000000000002", "bob@example.com", "Bob Example", null), bob);
 
 		Assert.NotNull(wishlist);
