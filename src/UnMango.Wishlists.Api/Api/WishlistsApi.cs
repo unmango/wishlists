@@ -18,6 +18,7 @@ internal static partial class WishlistsApi
 	private const int MaxImportItems = 200;
 	private const int MaxReorderItems = 1000;
 	private const int MaxQuantity = 99;
+	private const int MaxDisplayNameLength = 40;
 
 	[GeneratedRegex("^[a-z][a-z0-9-]{0,39}\\z")]
 	private static partial Regex ThemeIdPattern();
@@ -61,6 +62,28 @@ internal static partial class WishlistsApi
 
 				var stream = await session.Events.FetchForWriting<MemberView>(user.MemberId, cancellationToken);
 				var chosen = new AppearanceChosen(req.ThemeId!, req.Mode);
+				stream.AppendOne(chosen);
+				await session.SaveChangesAsync(cancellationToken);
+				var member = stream.Aggregate?.Apply(chosen);
+				return await MeAsync(session, member, cancellationToken) is { } me ? TypedResults.Ok(me) : TypedResults.Unauthorized();
+			});
+
+			endpoints.MapPut("/me/display-name", async Task<Results<Ok<Me>, UnauthorizedHttpResult, ValidationProblem>> (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromBody] ChooseDisplayName req,
+				CancellationToken cancellationToken
+			) => {
+				// Other members may share the name: the app warns about that, the API allows it.
+				var name = req.Name?.Trim();
+				if (name is { Length: 0 or > MaxDisplayNameLength }) {
+					return TypedResults.ValidationProblem(new Dictionary<string, string[]> {
+						["name"] = [$"Your display name needs 1 to {MaxDisplayNameLength} characters."],
+					});
+				}
+
+				var stream = await session.Events.FetchForWriting<MemberView>(user.MemberId, cancellationToken);
+				var chosen = new DisplayNameChosen(name);
 				stream.AppendOne(chosen);
 				await session.SaveChangesAsync(cancellationToken);
 				var member = stream.Aggregate?.Apply(chosen);
@@ -473,7 +496,8 @@ internal static partial class WishlistsApi
 	private static async Task<Me?> MeAsync(IQuerySession session, MemberView? member, CancellationToken cancellationToken) {
 		if (member is null || await OwnWishlistAsync(session, member.Id, cancellationToken) is not { } wishlist) return null;
 		var appearance = member.Appearance is { } a ? new Appearance(a.ThemeId, a.Mode) : null;
-		return new Me(member.Id, member.Email, member.DisplayName, member.AvatarUrl, wishlist.Id, appearance);
+		return new Me(
+			member.Id, member.Email, member.DisplayName, member.AvatarUrl, wishlist.Id, appearance, member.GoogleName, member.ChosenName);
 	}
 
 	private static Task<WishlistView?> OwnWishlistAsync(IQuerySession session, Guid memberId, CancellationToken cancellationToken) =>

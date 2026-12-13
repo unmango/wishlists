@@ -83,9 +83,14 @@ public sealed class AppFixture : IAsyncLifetime
 			new GoogleProfile(subject, $"{name.ToLowerInvariant()}-{subject}@example.com", $"{name} Test", name, null),
 			CancellationToken.None);
 
+		return (member.Id, SignedInAs(member.Id));
+	}
+
+	/// <summary>A client signed in as an existing member.</summary>
+	public HttpClient SignedInAs(Guid memberId) {
 		var client = Anonymous();
-		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(TestAuthHandler.Scheme, member.Id.ToString());
-		return (member.Id, client);
+		client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(TestAuthHandler.Scheme, memberId.ToString());
+		return client;
 	}
 }
 
