@@ -1,15 +1,81 @@
 import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { useId } from 'react';
+import { type FormEvent, useId, useState } from 'react';
 import type { Me } from '../api';
 import { modes, themeFor, themes } from '../appearance/appearance';
-import { useReadOnly, useSetAppearance, useSignOut } from '../hooks';
+import { displayNameLimit, memberUsingName, parseDisplayName } from '../displayName';
+import { useMembers, useReadOnly, useSetAppearance, useSetDisplayName, useSignOut } from '../hooks';
 import { BottomSheet } from './BottomSheet';
 import { ErrorMessage } from './ui';
 
 type Props = { me: Me; open: boolean; onClose: () => void };
 
-/** The signed-in member's own sheet: their appearance, and signing out. */
+/** Edits the name other members see. Blank or "Use my Google name" brings back the Google name. */
+function DisplayNameForm({ me, readOnly }: { me: Me; readOnly: boolean }) {
+  const inputId = useId();
+  const [name, setName] = useState(me.chosenName ?? '');
+  const setDisplayName = useSetDisplayName();
+  const { data: members } = useMembers();
+  const parsed = parseDisplayName(name);
+  const chosen = parsed.success ? parsed.data : undefined;
+  const unchanged = chosen === me.chosenName;
+  // The API accepts a shared name, so the warning only asks the member to confirm it.
+  const taken = chosen && !unchanged ? memberUsingName(chosen, members ?? [], me.id) : undefined;
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (chosen !== undefined && !unchanged) void setDisplayName.trigger(chosen);
+  }
+
+  function clearName() {
+    setName('');
+    void setDisplayName.trigger(null);
+  }
+
+  return (
+    <form onSubmit={submit} className='flex flex-col gap-2'>
+      <label htmlFor={inputId} className='text-sm font-medium text-muted'>Display name</label>
+      <div className='flex gap-2'>
+        <input
+          id={inputId}
+          value={name}
+          onChange={e => setName(e.target.value)}
+          placeholder={me.googleName}
+          maxLength={displayNameLimit}
+          disabled={readOnly}
+          autoComplete='nickname'
+          className='h-11 min-w-0 flex-1 rounded-xl border-[1.5px] border-field bg-card px-3.5 text-base text-ink outline-none focus:border-primary'
+        />
+        <button
+          type='submit'
+          disabled={readOnly || unchanged || chosen === undefined || setDisplayName.isMutating}
+          className='h-11 shrink-0 rounded-[10px] bg-primary px-4 font-medium text-on-primary disabled:opacity-50'
+        >
+          {taken ? 'Save anyway' : 'Save'}
+        </button>
+      </div>
+      {taken && (
+        <p role='status' className='m-0 text-sm text-soft'>
+          {taken.displayName} already uses this name. Save it anyway, or pick another so members can tell you apart.
+        </p>
+      )}
+      {!parsed.success && <p role='alert' className='m-0 text-sm text-danger'>{parsed.error.issues[0]?.message}</p>}
+      {me.chosenName && !readOnly && (
+        <button
+          type='button'
+          onClick={clearName}
+          disabled={setDisplayName.isMutating}
+          className='h-9 self-start text-sm font-medium text-primary disabled:opacity-50'
+        >
+          Use my Google name ({me.googleName})
+        </button>
+      )}
+      {setDisplayName.error && <ErrorMessage error={setDisplayName.error} />}
+    </form>
+  );
+}
+
+/** The signed-in member's own sheet: their display name, appearance, and signing out. */
 export function YouSheet({ me, open, onClose }: Props) {
   const titleId = useId();
   const setAppearance = useSetAppearance();
@@ -30,6 +96,8 @@ export function YouSheet({ me, open, onClose }: Props) {
           Done
         </button>
       </div>
+
+      <DisplayNameForm me={me} readOnly={readOnly} />
 
       <fieldset disabled={readOnly} className='m-0 flex flex-col gap-2 border-0 p-0'>
         <legend className='mb-2 text-sm font-medium text-muted'>Appearance</legend>

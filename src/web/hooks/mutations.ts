@@ -169,3 +169,14 @@ export function useSetAppearance() {
     await mutate(['/api/me'], data);
   }, options);
 }
+
+/** Saves the name other members see, or clears it with null to bring back my Google name. */
+export function useSetDisplayName() {
+  const mutate = useMutate();
+  return useSWRMutation('set-display-name', async (_, { arg: name }: { arg: string | null }) => {
+    const { data } = await client.PUT('/api/me/display-name', { body: { name } });
+    if (!data) return;
+    // Passing data keeps the signed-in member in place, as in useSetAppearance.
+    await Promise.all([mutate(['/api/me'], data), mutate(['/api/members'])]);
+  }, options);
+}

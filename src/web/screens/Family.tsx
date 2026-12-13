@@ -19,18 +19,17 @@ export function Family({ me }: { me: Me }) {
   const { data, error, isLoading, mutate } = useMembers();
   const [youOpen, setYouOpen] = useState(false);
   const others = data?.filter(m => m.id !== me.id) ?? [];
-  const firstName = me.displayName.split(' ')[0];
 
   return (
     <Screen>
       <header className='mb-4 flex items-end gap-2 bg-hero px-5 pt-14 pb-6 text-white'>
         <div className='flex flex-1 flex-col gap-1'>
-          <div className='text-sm text-hero-muted'>Hi, {firstName}</div>
+          <div className='text-sm text-hero-muted'>Hi, {me.displayName}</div>
           <h1 className='m-0 font-display text-[32px] leading-tight font-extrabold tracking-tight'>Family</h1>
         </div>
         <button
           type='button'
-          aria-label='You: appearance and sign out'
+          aria-label='You: display name, appearance and sign out'
           aria-haspopup='dialog'
           onClick={() => setYouOpen(true)}
           className='rounded-full'

@@ -2,8 +2,20 @@ using System.Reflection;
 
 namespace UnMango.Wishlists.Api.Api;
 
+/// <param name="DisplayName">The name other members see: <paramref name="ChosenName" /> when set, else <paramref name="GoogleName" />.</param>
 /// <param name="Appearance">Null until the member chooses one.</param>
-public sealed record Me(Guid Id, string Email, string DisplayName, string? AvatarUrl, Guid WishlistId, Appearance? Appearance);
+public sealed record Me(
+	Guid Id,
+	string Email,
+	string DisplayName,
+	string? AvatarUrl,
+	Guid WishlistId,
+	Appearance? Appearance,
+	string GoogleName,
+	string? ChosenName);
+
+/// <summary>The name a member wants others to see, or null to go back to their Google name.</summary>
+public sealed record ChooseDisplayName(string? Name);
 
 /// <summary>A member's theme, and whether it follows the phone's light or dark setting.</summary>
 /// <param name="ThemeId">Any well-formed id. The app shows its default theme for an id it doesn't know.</param>
