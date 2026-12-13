@@ -92,7 +92,8 @@ export function useReorderItems() {
 
 export function useRenameWishlist() {
   const refresh = useRefreshMine();
-  return useSWRMutation('rename-wishlist', async (_, { arg }: { arg: string }) => {
+  // A null title clears it.
+  return useSWRMutation('rename-wishlist', async (_, { arg }: { arg: string | null }) => {
     await client.PUT('/api/wishlists/mine', { body: { name: arg } });
     await refresh();
   }, options);

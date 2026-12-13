@@ -22,3 +22,8 @@ export function linkHost(link: string | null | undefined): string | undefined {
     return undefined;
   }
 }
+
+/** A wishlist's title, or "<owner>'s wishlist" when the owner never gave it one. */
+export function wishlistName(title: string | null | undefined, ownerName: string): string {
+  return title || `${ownerName}’s wishlist`;
+}

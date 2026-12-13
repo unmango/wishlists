@@ -30,7 +30,7 @@ function App() {
       <ReadOnlyBanner theirs={route.name === 'list' && !ownList} />
       {route.name === 'family' && <Family me={me} />}
       {route.name === 'list' && !ownList && <TheirList key={route.id} id={route.id} me={me} />}
-      {route.name === 'mine' && <MyList />}
+      {route.name === 'mine' && <MyList me={me} />}
       {route.name === 'buying' && <Buying />}
       <TabBar active={route.name} />
     </div>

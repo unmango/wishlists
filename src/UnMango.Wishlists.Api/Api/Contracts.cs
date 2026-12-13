@@ -4,7 +4,14 @@ namespace UnMango.Wishlists.Api.Api;
 
 public sealed record Me(Guid Id, string Email, string DisplayName, string? AvatarUrl, Guid WishlistId);
 
-public sealed record Member(Guid Id, string DisplayName, string? AvatarUrl, Guid WishlistId, int ItemCount, int ReallyWantCount);
+public sealed record Member(
+	Guid Id,
+	string DisplayName,
+	string? AvatarUrl,
+	Guid WishlistId,
+	int ItemCount,
+	int ReallyWantCount,
+	string? WishlistTitle);
 
 /// <summary>An item the owner saves.</summary>
 /// <param name="Quantity">Defaults to one, or to the item's current quantity on an edit, for phones still on an older release.</param>
@@ -23,7 +30,8 @@ public sealed record StartGroupGift(bool FromMine = false);
 /// <summary>What I put into a group gift, or null to clear my share.</summary>
 public sealed record SetShare(decimal? Share);
 
-public sealed record RenameWishlist(string Name);
+/// <summary>The owner's new wishlist title, or null to clear it.</summary>
+public sealed record RenameWishlist(string? Name);
 
 /// <summary>Items to add to your own wishlist at once, from a file the owner picked.</summary>
 public sealed record ImportRequest(IReadOnlyList<ItemRequest> Items);
@@ -48,7 +56,7 @@ public sealed record OwnItem(
 	bool GoodForGroupGift);
 
 /// <summary>A wishlist as its owner sees it. Deliberately has no bought fields.</summary>
-public sealed record OwnWishlist(Guid Id, string Name, IReadOnlyList<OwnItem> Items);
+public sealed record OwnWishlist(Guid Id, string? Title, IReadOnlyList<OwnItem> Items);
 
 /// <summary>An item as a gift-giver sees it.</summary>
 public sealed record GiftItem(
@@ -73,7 +81,7 @@ public sealed record Giver(Guid Id, string Name, decimal? Share = null);
 /// <summary>A wishlist as a gift-giver sees it.</summary>
 public sealed record GiftWishlist(
 	Guid Id,
-	string Name,
+	string? Title,
 	Guid OwnerId,
 	string OwnerName,
 	IReadOnlyList<GiftItem> Items);

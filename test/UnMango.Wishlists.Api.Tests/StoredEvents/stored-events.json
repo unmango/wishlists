@@ -154,6 +154,32 @@
             "Quantity": 2,
             "GoodForGroupGift": false
           }
+        },
+        {
+          "type": "wishlist_title_cleared",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistTitleCleared, UnMango.Wishlists.Api",
+          "data": {}
+        }
+      ]
+    },
+    {
+      "id": "0195a000-0000-7000-8000-00000000b002",
+      "type": "wishlist_view",
+      "events": [
+        {
+          "type": "wishlist_created",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistCreated, UnMango.Wishlists.Api",
+          "data": {
+            "WishlistId": "0195a000-0000-7000-8000-00000000b002",
+            "OwnerId": "0195a000-0000-7000-8000-00000000b001",
+            "Name": "Bob's wishlist",
+            "PurchasesId": "0195a000-0000-7000-8000-00000000b003"
+          }
+        },
+        {
+          "type": "wishlist_renamed",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistRenamed, UnMango.Wishlists.Api",
+          "data": { "Name": "Bob's list of board games, puzzles, books and anything with dinosaurs" }
         }
       ]
     },

@@ -1,39 +1,44 @@
 import { faFileImport, faPen, faPlus, faSort } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type ChangeEvent, type FormEvent, useRef, useState } from 'react';
-import type { OwnItem } from '../api';
+import type { Me, OwnItem } from '../api';
 import { ImportSheet } from '../components/ImportSheet';
 import { ItemSheet } from '../components/ItemSheet';
 import { OwnItemSummary } from '../components/OwnItemSummary';
 import { ReorderList } from '../components/ReorderList';
 import { SortMenu } from '../components/SortMenu';
 import { Card, cardGrid, ErrorMessage, Loading, PageHeader, Screen } from '../components/ui';
+import { wishlistName } from '../format';
 import { useMyWishlist, useReadOnly, useRenameWishlist, useReorderItems, useSort } from '../hooks';
 import { type PickedFile, readCsvFile } from '../import/csvImport';
 import { sortItems } from '../sorting/sorts';
 
-function RenameForm({ current, onDone }: { current: string; onDone: () => void }) {
-  const [name, setName] = useState(current);
+function RenameForm({ current, untitled, onDone }: { current: string | null; untitled: string; onDone: () => void }) {
+  const [name, setName] = useState(current ?? '');
   const rename = useRenameWishlist();
 
+  // An empty title clears it, so the wishlist goes back to the owner's name.
   function submit(e: FormEvent) {
     e.preventDefault();
-    void rename.trigger(name.trim(), { onSuccess: onDone });
+    void rename.trigger(name.trim() || null, { onSuccess: onDone });
   }
 
   return (
     <form onSubmit={submit} className='flex flex-col gap-2 px-5 pt-14 pb-4'>
       <label htmlFor='list-name' className='text-sm text-muted'>
-        List name
+        Wishlist title
       </label>
       <input
         id='list-name'
         value={name}
         onChange={e => setName(e.target.value)}
-        maxLength={200}
+        placeholder={untitled}
+        aria-describedby='list-name-hint'
+        maxLength={60}
         autoFocus
         className='h-12 rounded-xl border-[1.5px] border-primary bg-card px-3.5 font-display text-2xl font-extrabold text-ink outline-none'
       />
+      <p id='list-name-hint' className='m-0 text-sm text-muted'>Clear the title to use “{untitled}”.</p>
       {rename.error && (
         <p role='alert' className='m-0 text-sm text-danger'>
           {rename.error instanceof Error ? rename.error.message : 'Couldn’t rename it.'}
@@ -55,7 +60,7 @@ function RenameForm({ current, onDone }: { current: string; onDone: () => void }
   );
 }
 
-export function MyList() {
+export function MyList({ me }: { me: Me }) {
   const { data, error, isLoading, mutate } = useMyWishlist();
   const readOnly = !!useReadOnly();
   // undefined: sheet closed. null: adding. An item: editing it.
@@ -66,6 +71,8 @@ export function MyList() {
   const [sort, setSort] = useSort();
   const [reordering, setReordering] = useState(false);
   const reorder = useReorderItems();
+  const untitled = wishlistName(null, me.displayName);
+  const stopRenaming = () => setRenaming(false);
 
   // Reordering always shows the owner's order, and leaves the view on it.
   function startReorder() {
@@ -87,10 +94,11 @@ export function MyList() {
 
   return (
     <Screen>
-      {renaming && data ? <RenameForm current={data.name} onDone={() => setRenaming(false)} /> : (
+      {renaming && data ? <RenameForm current={data.title} untitled={untitled} onDone={stopRenaming} /> : (
         <PageHeader
           eyebrow='My list'
-          title={data?.name ?? 'My wishlist'}
+          title={wishlistName(data?.title, me.displayName)}
+          subtitle={me.displayName}
           action={data && !readOnly && (
             <>
               <button
@@ -103,7 +111,7 @@ export function MyList() {
               </button>
               <button
                 type='button'
-                aria-label='Rename list'
+                aria-label='Edit wishlist title'
                 onClick={() => setRenaming(true)}
                 className='flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-soft'
               >

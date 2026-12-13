@@ -11,6 +11,7 @@ namespace UnMango.Wishlists.Api.Api;
 internal static class WishlistsApi
 {
 	private const int MaxNameLength = 200;
+	private const int MaxTitleLength = 60;
 	private const int MaxNotesLength = 2000;
 	private const int MaxLinkLength = 2000;
 	private const int MaxImportItems = 200;
@@ -58,7 +59,8 @@ internal static class WishlistsApi
 					.Select(x => {
 						var wishlist = wishlistByOwner[x.Id];
 						var items = wishlist.CurrentItems.ToList();
-						return new Member(x.Id, x.DisplayName, x.AvatarUrl, wishlist.Id, items.Count, items.Count(i => i.ReallyWant));
+						return new Member(
+							x.Id, x.DisplayName, x.AvatarUrl, wishlist.Id, items.Count, items.Count(i => i.ReallyWant), wishlist.Title);
 					})
 					.ToList();
 
@@ -117,10 +119,10 @@ internal static class WishlistsApi
 				[FromBody] RenameWishlist req,
 				CancellationToken cancellationToken
 			) => {
-				var name = req.Name?.Trim() ?? "";
-				if (name.Length is 0 or > MaxNameLength) {
+				var title = req.Name?.Trim();
+				if (title?.Length is 0 or > MaxTitleLength) {
 					return TypedResults.ValidationProblem(new Dictionary<string, string[]> {
-						["name"] = [$"Name is required and must be at most {MaxNameLength} characters."],
+						["name"] = [$"A title needs 1 to {MaxTitleLength} characters."],
 					});
 				}
 
@@ -129,11 +131,10 @@ internal static class WishlistsApi
 				}
 
 				var stream = await session.Events.FetchForWriting<WishlistView>(current.Id, cancellationToken);
-				var renamed = new WishlistRenamed(name);
-				stream.AppendOne(renamed);
+				stream.AppendOne(title is null ? new WishlistTitleCleared() : new WishlistRenamed(title));
 				await session.SaveChangesAsync(cancellationToken);
 
-				return TypedResults.Ok(ToOwn(stream.Aggregate!.Apply(renamed)));
+				return TypedResults.Ok(ToOwn(stream.Aggregate! with { Title = title }));
 			});
 
 			mine.MapPost("/items", async Task<Results<Created<OwnItem>, NotFound, ValidationProblem>> (
@@ -297,7 +298,7 @@ internal static class WishlistsApi
 					.ToList();
 
 				return TypedResults.Ok(new GiftWishlist(
-					wishlist.Id, wishlist.Name, wishlist.OwnerId, names.GetValueOrDefault(wishlist.OwnerId, ""), items));
+					wishlist.Id, wishlist.Title, wishlist.OwnerId, names.GetValueOrDefault(wishlist.OwnerId, ""), items));
 			});
 
 			endpoints.MapGet("/items/{itemId:guid}/thumbnail", async Task<Results<FileContentHttpResult, NotFound>> (
@@ -451,7 +452,7 @@ internal static class WishlistsApi
 
 	private static OwnWishlist ToOwn(WishlistView wishlist) => new(
 		wishlist.Id,
-		wishlist.Name,
+		wishlist.Title,
 		wishlist.CurrentItems.Select(ToOwn).ToList());
 
 	private static OwnItem ToOwn(WishlistItem x) =>

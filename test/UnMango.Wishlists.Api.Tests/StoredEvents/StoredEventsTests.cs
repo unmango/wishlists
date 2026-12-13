@@ -24,6 +24,7 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 	private static readonly Guid Bob = Guid.Parse("0195a000-0000-7000-8000-00000000b001");
 	private static readonly Guid AdaWishlist = Guid.Parse("0195a000-0000-7000-8000-00000000a002");
 	private static readonly Guid AdaPurchases = Guid.Parse("0195a000-0000-7000-8000-00000000a003");
+	private static readonly Guid BobWishlist = Guid.Parse("0195a000-0000-7000-8000-00000000b002");
 	private static readonly Guid Socks = Guid.Parse("0195a000-0000-7000-8000-0000000000c1");
 	private static readonly Guid Hat = Guid.Parse("0195a000-0000-7000-8000-0000000000c2");
 	private static readonly Guid Scarf = Guid.Parse("0195a000-0000-7000-8000-0000000000c3");
@@ -62,13 +63,16 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 		var ada = await session.LoadAsync<MemberView>(Ada, Ct);
 		var bob = await session.LoadAsync<MemberView>(Bob, Ct);
 		var wishlist = await session.LoadAsync<WishlistView>(AdaWishlist, Ct);
+		var bobWishlist = await session.LoadAsync<WishlistView>(BobWishlist, Ct);
 		var purchases = await session.LoadAsync<PurchasesView>(AdaPurchases, Ct);
 
 		Assert.Equal(new MemberView(Ada, "100000000000000000001", "ada@example.com", "Ada Example", "https://example.com/ada.png"), ada);
 		Assert.Equal(new MemberView(Bob, "100000000000000000002", "bob@example.com", "Bob Example", null), bob);
 
 		Assert.NotNull(wishlist);
-		Assert.Equal((Ada, "Ada's winter list", AdaPurchases), (wishlist.OwnerId, wishlist.Name, wishlist.PurchasesId));
+		Assert.Equal((Ada, null, AdaPurchases), (wishlist.OwnerId, wishlist.Title, wishlist.PurchasesId));
+		// Titles stored before the 60-character limit stay as they are.
+		Assert.Equal("Bob's list of board games, puzzles, books and anything with dinosaurs", bobWishlist?.Title);
 		Assert.Equal<WishlistItem>([
 			new(BoardGame, "Board game", null, 60m, null, false, Quantity: 3, GoodForGroupGift: true),
 			new(Socks, "Socks", "https://shop.example.com/socks", 12.50m, "Wool, size L", true, ThumbnailUrl: "https://cdn.example.com/socks.png"),

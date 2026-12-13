@@ -40,7 +40,9 @@ export function Screen({ children }: { children: ReactNode }) {
 /** Lays out cards in one column on phones, and in as many ~230px columns as wider screens hold. */
 export const cardGrid = 'grid grid-cols-1 gap-2.5 px-4 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-3';
 
-export function PageHeader({ eyebrow, title, action }: { eyebrow?: string; title: string; action?: ReactNode }) {
+export function PageHeader(
+  { eyebrow, title, subtitle, action }: { eyebrow?: string; title: string; subtitle?: string; action?: ReactNode },
+) {
   return (
     <header className='flex items-end gap-2 px-5 pt-14 pb-4'>
       <div className='flex min-w-0 flex-1 flex-col gap-1'>
@@ -48,6 +50,7 @@ export function PageHeader({ eyebrow, title, action }: { eyebrow?: string; title
         <h1 className='m-0 font-display text-[32px] leading-tight font-extrabold tracking-tight break-words'>
           {title}
         </h1>
+        {subtitle && <div className='text-sm text-muted'>{subtitle}</div>}
       </div>
       {action}
     </header>

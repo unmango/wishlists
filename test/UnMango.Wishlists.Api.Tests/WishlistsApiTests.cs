@@ -20,7 +20,7 @@ public sealed class WishlistsApiTests(AppFixture app)
 	}
 
 	[Fact]
-	public async Task First_sign_in_creates_a_named_wishlist() {
+	public async Task First_sign_in_creates_an_untitled_wishlist() {
 		var (memberId, client) = await app.JoinAsync("Ada");
 
 		var me = await client.GetFromJsonAsync<Me>("/api/me", Ct);
@@ -28,7 +28,7 @@ public sealed class WishlistsApiTests(AppFixture app)
 
 		Assert.Equal(memberId, me!.Id);
 		Assert.Equal(me.WishlistId, mine!.Id);
-		Assert.Equal("Ada's wishlist", mine.Name);
+		Assert.Null(mine.Title);
 		Assert.Empty(mine.Items);
 	}
 
@@ -41,6 +41,47 @@ public sealed class WishlistsApiTests(AppFixture app)
 
 		Assert.Contains(members!, x => x.Id == adaId);
 		Assert.Contains(members!, x => x.Id == bobId);
+	}
+
+	[Fact]
+	public async Task Owner_can_set_and_clear_the_wishlist_title() {
+		var (adaId, ada) = await app.JoinAsync("Ada");
+		var (_, bob) = await app.JoinAsync("Bob");
+		var wishlistId = (await ada.GetFromJsonAsync<Me>("/api/me", Ct))!.WishlistId;
+
+		var titled = await ada.PutAsJsonAsync("/api/wishlists/mine", new RenameWishlist("  Winter wants  "), Ct);
+		Assert.Equal("Winter wants", (await titled.Content.ReadFromJsonAsync<OwnWishlist>(Ct))!.Title);
+		Assert.Equal("Winter wants", (await bob.GetFromJsonAsync<GiftWishlist>($"/api/wishlists/{wishlistId}", Ct))!.Title);
+		var members = await bob.GetFromJsonAsync<List<Member>>("/api/members", Ct);
+		Assert.Equal("Winter wants", Assert.Single(members!, x => x.Id == adaId).WishlistTitle);
+
+		var cleared = await ada.PutAsJsonAsync("/api/wishlists/mine", new RenameWishlist(null), Ct);
+		Assert.Null((await cleared.Content.ReadFromJsonAsync<OwnWishlist>(Ct))!.Title);
+		Assert.Null((await bob.GetFromJsonAsync<GiftWishlist>($"/api/wishlists/{wishlistId}", Ct))!.Title);
+		members = await bob.GetFromJsonAsync<List<Member>>("/api/members", Ct);
+		Assert.Null(Assert.Single(members!, x => x.Id == adaId).WishlistTitle);
+	}
+
+	[Theory]
+	[InlineData(" ")]
+	[InlineData("This title has far too many characters for a wishlist title, sadly")]
+	public async Task New_titles_need_1_to_60_characters(string title) {
+		var (_, ada) = await app.JoinAsync("Ada");
+
+		var response = await ada.PutAsJsonAsync("/api/wishlists/mine", new RenameWishlist(title), Ct);
+
+		Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+		Assert.Null((await ada.GetFromJsonAsync<OwnWishlist>("/api/wishlists/mine", Ct))!.Title);
+	}
+
+	[Fact]
+	public async Task A_60_character_title_fits() {
+		var (_, ada) = await app.JoinAsync("Ada");
+		var title = new string('a', 60);
+
+		var response = await ada.PutAsJsonAsync("/api/wishlists/mine", new RenameWishlist(title), Ct);
+
+		Assert.Equal(title, (await response.Content.ReadFromJsonAsync<OwnWishlist>(Ct))!.Title);
 	}
 
 	[Fact]
@@ -95,7 +136,7 @@ public sealed class WishlistsApiTests(AppFixture app)
 		Assert.Equal(HttpStatusCode.OK, renamed.StatusCode);
 
 		var mine = await client.GetFromJsonAsync<OwnWishlist>("/api/wishlists/mine", Ct);
-		Assert.Equal("Ada's Christmas", mine!.Name);
+		Assert.Equal("Ada's Christmas", mine!.Title);
 		Assert.Equal("Fancy socks", Assert.Single(mine.Items).Name);
 
 		var removed = await client.DeleteAsync($"/api/wishlists/mine/items/{item.Id}", Ct);
