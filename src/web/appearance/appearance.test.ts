@@ -42,7 +42,7 @@ describe('resolve', () => {
   });
 
   test('a known theme id picks that theme', () => {
-    expect(resolve({ themeId: 'forest', mode: 'dark' }, false).theme.name).toBe('Forest');
+    expect(resolve({ themeId: 'forest', mode: 'dark' }, false).theme.id).toBe('forest');
   });
 });
 
@@ -62,15 +62,13 @@ describe('contrast', () => {
 describe.each(themes.flatMap(t => (['light', 'dark'] as const).map(s => [t.id, s, t[s]] as const)))(
   '%s %s',
   (_, __, { colors }) => {
-    test('text reaches 4.5:1 on the background and on cards', () => {
-      expect(contrast(colors.ink, colors.ground)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(colors.ink, colors.card)).toBeGreaterThanOrEqual(4.5);
-    });
-
-    test.each(['muted', 'soft', 'danger'] as const)('%s text reaches 4.5:1 on the background and on cards', key => {
-      expect(contrast(colors[key], colors.ground)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(colors[key], colors.card)).toBeGreaterThanOrEqual(4.5);
-    });
+    test.each(['ink', 'muted', 'soft', 'danger'] as const)(
+      '%s text reaches 4.5:1 on the background and on cards',
+      key => {
+        expect(contrast(colors[key], colors.ground)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(colors[key], colors.card)).toBeGreaterThanOrEqual(4.5);
+      },
+    );
 
     test('faint icons reach 3:1 on cards', () => {
       expect(contrast(colors.faint, colors.card)).toBeGreaterThanOrEqual(3);

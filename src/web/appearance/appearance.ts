@@ -5,8 +5,8 @@ export type Version = { colors: Colors; bar: string };
 
 /**
  * The app's color variables, named without their `--wl-` prefix. Indigo's light version lists every one. Other themes
- * take `soft`, `faint` and `field` at indigo's contrast against cards, `primary-hover` from their primary, and indigo's
- * `danger`.
+ * picked `soft`, `faint` and `field` at indigo's contrast against cards, darkened or lightened their primary for
+ * `primary-hover`, and reuse indigo's `danger`.
  */
 type Colors = Record<keyof typeof indigoLight, string>;
 
