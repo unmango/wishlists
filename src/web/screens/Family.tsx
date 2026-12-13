@@ -1,9 +1,11 @@
 import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { useState } from 'react';
 import type { Me, Member } from '../api';
 import { Avatar, Card, ErrorMessage, Loading, Screen } from '../components/ui';
+import { YouSheet } from '../components/YouSheet';
 import { toNumber } from '../format';
-import { href, useMembers, useSignOut } from '../hooks';
+import { href, useMembers } from '../hooks';
 
 function summary(member: Member): string {
   const items = toNumber(member.itemCount) ?? 0;
@@ -15,7 +17,7 @@ function summary(member: Member): string {
 
 export function Family({ me }: { me: Me }) {
   const { data, error, isLoading, mutate } = useMembers();
-  const signOut = useSignOut();
+  const [youOpen, setYouOpen] = useState(false);
   const others = data?.filter(m => m.id !== me.id) ?? [];
   const firstName = me.displayName.split(' ')[0];
 
@@ -28,13 +30,15 @@ export function Family({ me }: { me: Me }) {
         </div>
         <button
           type='button'
-          onClick={() => void signOut.trigger()}
-          disabled={signOut.isMutating}
-          className='h-11 px-1 text-sm text-hero-muted underline-offset-4 hover:underline'
+          aria-label='You: appearance and sign out'
+          aria-haspopup='dialog'
+          onClick={() => setYouOpen(true)}
+          className='rounded-full'
         >
-          Sign out
+          <Avatar id={me.id} name={me.displayName} url={me.avatarUrl} />
         </button>
       </header>
+      <YouSheet me={me} open={youOpen} onClose={() => setYouOpen(false)} />
 
       {isLoading && <Loading />}
       {error && <ErrorMessage error={error} retry={() => void mutate()} />}

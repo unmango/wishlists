@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Marten;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +9,7 @@ using UnMango.Wishlists.Api.Thumbnails;
 
 namespace UnMango.Wishlists.Api.Api;
 
-internal static class WishlistsApi
+internal static partial class WishlistsApi
 {
 	private const int MaxNameLength = 200;
 	private const int MaxNotesLength = 2000;
@@ -16,6 +17,9 @@ internal static class WishlistsApi
 	private const int MaxImportItems = 200;
 	private const int MaxReorderItems = 1000;
 	private const int MaxQuantity = 99;
+
+	[GeneratedRegex("^[a-z][a-z0-9-]{0,39}\\z")]
+	private static partial Regex ThemeIdPattern();
 
 	extension(IEndpointRouteBuilder endpoints)
 	{
@@ -41,7 +45,27 @@ internal static class WishlistsApi
 				var wishlist = await OwnWishlistAsync(session, memberId, cancellationToken);
 				if (member is null || wishlist is null) return TypedResults.Unauthorized();
 
-				return TypedResults.Ok(new Me(member.Id, member.Email, member.DisplayName, member.AvatarUrl, wishlist.Id));
+				var appearance = member.Appearance is { } a ? new Appearance(a.ThemeId, a.Mode) : null;
+				return TypedResults.Ok(new Me(member.Id, member.Email, member.DisplayName, member.AvatarUrl, wishlist.Id, appearance));
+			});
+
+			endpoints.MapPut("/me/appearance", async Task<Results<Ok<Appearance>, ValidationProblem>> (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromBody] Appearance req,
+				CancellationToken cancellationToken
+			) => {
+				var errors = new Dictionary<string, string[]>();
+				if (!ThemeIdPattern().IsMatch(req.ThemeId ?? "")) {
+					errors["themeId"] = ["Theme id must be 1-40 lower-case letters, digits or dashes, starting with a letter."];
+				}
+				if (req.Mode is not ("phone" or "light" or "dark")) errors["mode"] = ["Mode must be phone, light or dark."];
+				if (errors.Count > 0) return TypedResults.ValidationProblem(errors);
+
+				var stream = await session.Events.FetchForWriting<MemberView>(user.MemberId, cancellationToken);
+				stream.AppendOne(new AppearanceChosen(req.ThemeId!, req.Mode));
+				await session.SaveChangesAsync(cancellationToken);
+				return TypedResults.Ok(req);
 			});
 
 			endpoints.MapGet("/members", async Task<Ok<IReadOnlyList<Member>>> (
