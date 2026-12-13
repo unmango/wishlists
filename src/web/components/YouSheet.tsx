@@ -61,7 +61,12 @@ function DisplayNameForm({ me, readOnly }: { me: Me; readOnly: boolean }) {
       )}
       {!parsed.success && <p role='alert' className='m-0 text-sm text-danger'>{parsed.error.issues[0]?.message}</p>}
       {me.chosenName && !readOnly && (
-        <button type='button' onClick={clearName} className='h-9 self-start text-sm font-medium text-primary'>
+        <button
+          type='button'
+          onClick={clearName}
+          disabled={setDisplayName.isMutating}
+          className='h-9 self-start text-sm font-medium text-primary disabled:opacity-50'
+        >
           Use my Google name ({me.googleName})
         </button>
       )}
