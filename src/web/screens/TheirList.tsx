@@ -5,7 +5,7 @@ import type { GiftCopy, GiftItem, Me } from '../api';
 import { SortMenu } from '../components/SortMenu';
 import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
 import { copyState } from '../copies';
-import { formatPrice, linkHost } from '../format';
+import { formatPrice, linkHost, wishlistName } from '../format';
 import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
 import { shareSchema, shareTotal } from '../shares';
 import { type Sort, takenGroups } from '../sorting/sorts';
@@ -312,8 +312,9 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
         </a>
         <div className='flex min-w-0 flex-col'>
           <h1 className='m-0 font-display text-2xl font-extrabold tracking-tight break-words'>
-            {data?.name ?? 'Wishlist'}
+            {data ? wishlistName(data.title, data.ownerName) : 'Wishlist'}
           </h1>
+          {data && <div className='text-sm text-soft'>{data.ownerName}</div>}
           {data && <div className='text-[13px] text-muted'>{ownerName} can’t see who’s getting what</div>}
         </div>
       </header>

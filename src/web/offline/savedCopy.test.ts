@@ -21,7 +21,7 @@ function item(id: string, overrides: Partial<GiftItem> = {}): GiftItem {
 
 const theirList: GiftWishlist = {
   id: 'w',
-  name: 'Bob’s list',
+  title: 'Bob’s list',
   ownerId: 'bob',
   ownerName: 'Bob Example',
   items: [

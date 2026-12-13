@@ -4,7 +4,7 @@ import { useState } from 'react';
 import type { Me, Member } from '../api';
 import { Avatar, Card, ErrorMessage, Loading, Screen } from '../components/ui';
 import { YouSheet } from '../components/YouSheet';
-import { toNumber } from '../format';
+import { toNumber, wishlistName } from '../format';
 import { href, useMembers } from '../hooks';
 
 function summary(member: Member): string {
@@ -58,7 +58,10 @@ export function Family({ me }: { me: Me }) {
               >
                 <Avatar id={member.id} name={member.displayName} url={member.avatarUrl} />
                 <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
-                  <div className='truncate text-[17px] font-medium'>{member.displayName}</div>
+                  <div className='truncate text-[17px] font-medium'>
+                    {wishlistName(member.wishlistTitle, member.displayName)}
+                  </div>
+                  <div className='truncate text-sm text-soft'>{member.displayName}</div>
                   <div className='text-[13px] text-muted'>{summary(member)}</div>
                 </div>
                 <FontAwesomeIcon icon={faChevronRight} className='text-faint' aria-hidden='true' />

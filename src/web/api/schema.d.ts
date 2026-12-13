@@ -921,7 +921,7 @@ export interface components {
         GiftWishlist: {
             /** Format: uuid */
             id: string;
-            name: string;
+            title: null | string;
             /** Format: uuid */
             ownerId: string;
             ownerName: string;
@@ -985,6 +985,7 @@ export interface components {
             itemCount: number | string;
             /** Format: int32 */
             reallyWantCount: number | string;
+            wishlistTitle: null | string;
         };
         MyPurchase: {
             /** Format: uuid */
@@ -1022,11 +1023,11 @@ export interface components {
         OwnWishlist: {
             /** Format: uuid */
             id: string;
-            name: string;
+            title: null | string;
             items: components["schemas"]["OwnItem"][];
         };
         RenameWishlist: {
-            name: string;
+            name: null | string;
         };
         ReorderRequest: {
             itemIds: string[];

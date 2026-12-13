@@ -2,9 +2,13 @@ using System.Text.Json.Serialization;
 
 namespace UnMango.Wishlists.Api.Domain;
 
+/// <param name="Name">Not a title: the view leaves a new wishlist untitled, whatever name this holds.</param>
 public sealed record WishlistCreated(Guid WishlistId, Guid OwnerId, string Name, Guid PurchasesId);
 
+/// <summary>The owner gave their wishlist a title.</summary>
 public sealed record WishlistRenamed(string Name);
+
+public sealed record WishlistTitleCleared;
 
 /// <param name="Position">
 /// The item's place in the order, counting every stored item (removed ones too) from 0 at the top.
@@ -64,7 +68,7 @@ public sealed record WishlistItem(
 public sealed record WishlistView(
 	Guid Id,
 	Guid OwnerId,
-	string Name,
+	string? Title,
 	Guid PurchasesId,
 	IReadOnlyList<WishlistItem> Items)
 {
@@ -78,9 +82,11 @@ public sealed record WishlistView(
 	public WishlistItem? Find(Guid itemId) => Items.FirstOrDefault(x => x.Id == itemId);
 
 	public static WishlistView Create(WishlistCreated e) =>
-		new(e.WishlistId, e.OwnerId, e.Name, e.PurchasesId, []);
+		new(e.WishlistId, e.OwnerId, null, e.PurchasesId, []);
 
-	public WishlistView Apply(WishlistRenamed e) => this with { Name = e.Name };
+	public WishlistView Apply(WishlistRenamed e) => this with { Title = e.Name };
+
+	public WishlistView Apply(WishlistTitleCleared _) => this with { Title = null };
 
 	public WishlistView Apply(ItemAdded e) {
 		var item = WishlistItem.From(e);
