@@ -1,6 +1,6 @@
 import { useSWRConfig } from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { type Appearance, defaultClient as client, type ItemRequest, type Me, type OwnItem, useMutate } from '../api';
+import { type Appearance, defaultClient as client, type ItemRequest, type OwnItem, useMutate } from '../api';
 import { forgetAppearance, rememberAppearance } from '../appearance/applyAppearance';
 
 // The hook's `error` holds errors instead of trigger() throwing them.
@@ -157,14 +157,15 @@ export function useSignOut() {
   }, options);
 }
 
-/** Shows the new appearance straight away, then saves it on my account so it follows me to every phone. */
+/** Saves the appearance on my account, so it follows me to every phone, then shows it. */
 export function useSetAppearance() {
   const mutate = useMutate();
   return useSWRMutation('set-appearance', async (_, { arg }: { arg: Appearance }) => {
-    rememberAppearance(arg);
     const { data } = await client.PUT('/api/me/appearance', { body: arg });
+    if (!data) return;
+    rememberAppearance(data.appearance);
     // Passing data keeps the signed-in member in place; without it SWR would drop them and reload every screen.
     // The refetch that follows also refreshes the saved copy's appearance.
-    await mutate(['/api/me'], (me?: Me) => me && { ...me, appearance: data ?? arg });
+    await mutate(['/api/me'], data);
   }, options);
 }

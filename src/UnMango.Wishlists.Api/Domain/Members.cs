@@ -7,7 +7,7 @@ public sealed record MemberJoined(
 	string DisplayName,
 	string? AvatarUrl);
 
-/// <summary>The member chose a theme and whether it follows the phone (<c>phone</c>) or stays <c>light</c> or <c>dark</c>.</summary>
+/// <summary>The member chose a theme and whether it follows the phone's setting (<c>phone</c>) or always shows <c>light</c> or <c>dark</c>.</summary>
 public sealed record AppearanceChosen(string ThemeId, string Mode);
 
 /// <param name="Appearance">The member's latest choice, or null until they make one.</param>

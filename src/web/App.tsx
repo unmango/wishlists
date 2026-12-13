@@ -14,13 +14,14 @@ function App() {
   const { me, error, isLoading } = useMe();
   const route = useRoute();
 
-  // The server's appearance, or the saved copy's while offline, replaces the one this phone remembered.
-  const signedIn = Boolean(me);
+  // The server's appearance, or the saved copy's while offline, replaces the one this phone remembered. A lost
+  // session forgets it, so the sign-in screen shows the default theme.
+  const answered = me !== undefined;
   const themeId = me?.appearance?.themeId;
   const mode = me?.appearance?.mode;
   useEffect(() => {
-    if (signedIn) rememberAppearance(themeId && mode ? { themeId, mode } : null);
-  }, [signedIn, themeId, mode]);
+    if (answered) rememberAppearance(themeId && mode ? { themeId, mode } : null);
+  }, [answered, themeId, mode]);
 
   // Your own list opened by link (someone shared it) shows the owner's view.
   const ownList = route.name === 'list' && me && route.id === me.wishlistId;

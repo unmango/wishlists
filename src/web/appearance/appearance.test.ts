@@ -16,19 +16,19 @@ describe('resolve', () => {
   )('mode %s with the phone in dark=%p applies %s', (mode, phoneDark, scheme) => {
     const applied = resolve({ themeId: 'indigo', mode }, phoneDark);
     expect(applied.scheme).toBe(scheme);
-    expect(applied.variant).toBe(indigo[scheme]);
+    expect(applied.version).toBe(indigo[scheme]);
   });
 
   test('no appearance follows the phone with the default theme', () => {
-    expect(resolve(null, true)).toEqual({ theme: indigo, scheme: 'dark', variant: indigo.dark });
-    expect(resolve(undefined, false)).toEqual({ theme: indigo, scheme: 'light', variant: indigo.light });
+    expect(resolve(null, true)).toEqual({ theme: indigo, scheme: 'dark', version: indigo.dark });
+    expect(resolve(undefined, false)).toEqual({ theme: indigo, scheme: 'light', version: indigo.light });
   });
 
   test('an unknown theme id shows the default theme in the chosen mode', () => {
     expect(resolve({ themeId: 'forest', mode: 'dark' }, false)).toEqual({
       theme: indigo,
       scheme: 'dark',
-      variant: indigo.dark,
+      version: indigo.dark,
     });
   });
 

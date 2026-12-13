@@ -22,10 +22,10 @@ type Colors = Record<
   string
 >;
 
-/** One light or dark version of a theme. `bar` colors the phone's status bar through the theme-color meta tag. */
-export type Variant = { colors: Colors; bar: string };
+/** A theme's light or dark version. `bar` colors the phone's status bar through the theme-color meta tag. */
+export type Version = { colors: Colors; bar: string };
 
-export type Theme = { id: string; name: string; light: Variant; dark: Variant };
+export type Theme = { id: string; name: string; light: Version; dark: Version };
 
 export type Scheme = 'light' | 'dark';
 
@@ -88,27 +88,30 @@ export const modes = [
   { mode: 'dark', label: 'Always dark' },
 ] as const;
 
+/** The catalog theme with this id, or the default theme for an unknown or missing id. */
+export const themeFor = (id: string | undefined) => themes.find(x => x.id === id) ?? defaultTheme;
+
 /**
- * The theme and version to show for an appearance, given whether the phone is in dark mode. No appearance, an
- * unknown theme id or an unknown mode falls back to the default theme or to the phone's setting.
+ * The theme and version to show for an appearance, given whether the phone is in dark mode. Without an appearance,
+ * or with an unknown mode, the phone's setting picks light or dark.
  */
 export function resolve(appearance: Appearance | null | undefined, phoneDark: boolean) {
-  const theme = themes.find(x => x.id === appearance?.themeId) ?? defaultTheme;
+  const theme = themeFor(appearance?.themeId);
   const mode = appearance?.mode;
   const scheme: Scheme = mode === 'light' || mode === 'dark' ? mode : phoneDark ? 'dark' : 'light';
-  return { theme, scheme, variant: theme[scheme] };
+  return { theme, scheme, version: theme[scheme] };
 }
 
 function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5].map(i => {
+  const [r = 0, g = 0, b = 0] = [1, 3, 5].map(i => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
+  });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
 /** The WCAG contrast ratio of two `#rrggbb` colors, from 1 to 21. */
 export function contrast(a: string, b: string): number {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
-  return (hi + 0.05) / (lo + 0.05);
+  const [la, lb] = [luminance(a), luminance(b)];
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }

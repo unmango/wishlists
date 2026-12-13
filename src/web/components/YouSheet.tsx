@@ -2,7 +2,7 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useId } from 'react';
 import type { Me } from '../api';
-import { modes, resolve, themes } from '../appearance/appearance';
+import { modes, themeFor, themes } from '../appearance/appearance';
 import { useReadOnly, useSetAppearance, useSignOut } from '../hooks';
 import { BottomSheet } from './BottomSheet';
 import { ErrorMessage } from './ui';
@@ -16,8 +16,10 @@ export function YouSheet({ me, open, onClose }: Props) {
   const signOut = useSignOut();
   const readOnly = !!useReadOnly();
   const current = me.appearance;
-  const { theme } = resolve(current, false);
+  const theme = themeFor(current?.themeId);
   const mode = current?.mode ?? 'phone';
+  // Keeps a theme id this build doesn't know, such as one a newer release saved.
+  const themeId = current?.themeId ?? theme.id;
 
   return (
     <BottomSheet open={open} onClose={onClose} labelledBy={titleId}>
@@ -42,7 +44,7 @@ export function YouSheet({ me, open, onClose }: Props) {
                 name='mode'
                 className='sr-only'
                 checked={mode === x.mode}
-                onChange={() => void setAppearance.trigger({ themeId: theme.id, mode: x.mode })}
+                onChange={() => void setAppearance.trigger({ themeId, mode: x.mode })}
               />
               {x.label}
             </label>

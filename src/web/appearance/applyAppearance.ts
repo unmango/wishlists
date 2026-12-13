@@ -9,30 +9,32 @@ let current: Appearance | null = null;
 /** Sets the app's color variables, color scheme and status bar color from an appearance. */
 export function applyAppearance(appearance: Appearance | null) {
   current = appearance;
-  const { scheme, variant } = resolve(appearance, phoneDark.matches);
+  const { scheme, version } = resolve(appearance, phoneDark.matches);
   const root = document.documentElement.style;
-  for (const [name, value] of Object.entries(variant.colors)) root.setProperty(`--wl-${name}`, value);
+  for (const [name, value] of Object.entries(version.colors)) root.setProperty(`--wl-${name}`, value);
   root.colorScheme = scheme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', variant.bar);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', version.bar);
 }
 
-/** Applies and keeps the appearance on this phone, so the next launch opens in it straight away. */
+/** Applies and keeps the appearance on this phone, so the app shows it straight away on the next launch. */
 export function rememberAppearance(appearance: Appearance | null) {
   applyAppearance(appearance);
   try {
     if (appearance) localStorage.setItem(storageKey, JSON.stringify(appearance));
     else localStorage.removeItem(storageKey);
   } catch {
-    // Private browsing can refuse storage; the server's value still applies once it loads.
+    // Private browsing can refuse storage; the app still applies the server's value once it loads it.
   }
 }
 
-/** Drops the phone's remembered appearance, so the next person on a shared phone starts from the default. */
+/** Drops the phone's remembered appearance, so the sign-in screen shows the default theme to the next person. */
 export function forgetAppearance() {
   rememberAppearance(null);
 }
 
-const rememberedSchema = z.object({ themeId: z.string(), mode: z.string() }).nullable().catch(null);
+const rememberedSchema = z.object({ themeId: z.string(), mode: z.enum(['phone', 'light', 'dark']) }).nullable().catch(
+  null,
+);
 
 function remembered(): Appearance | null {
   try {

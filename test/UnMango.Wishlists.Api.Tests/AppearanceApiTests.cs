@@ -26,7 +26,7 @@ public sealed class AppearanceApiTests(AppFixture app)
 		var response = await ada.PutAsJsonAsync(Path, new Appearance("indigo", "dark"), Ct);
 
 		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-		Assert.Equal(new Appearance("indigo", "dark"), await response.Content.ReadFromJsonAsync<Appearance>(Ct));
+		Assert.Equal(new Appearance("indigo", "dark"), (await response.Content.ReadFromJsonAsync<Me>(Ct))!.Appearance);
 		Assert.Equal(new Appearance("indigo", "dark"), (await MeAsync(ada)).Appearance);
 	}
 

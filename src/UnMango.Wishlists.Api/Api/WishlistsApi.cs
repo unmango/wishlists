@@ -42,14 +42,10 @@ internal static partial class WishlistsApi
 			) => {
 				var memberId = user.MemberId;
 				var member = await session.LoadAsync<MemberView>(memberId, cancellationToken);
-				var wishlist = await OwnWishlistAsync(session, memberId, cancellationToken);
-				if (member is null || wishlist is null) return TypedResults.Unauthorized();
-
-				var appearance = member.Appearance is { } a ? new Appearance(a.ThemeId, a.Mode) : null;
-				return TypedResults.Ok(new Me(member.Id, member.Email, member.DisplayName, member.AvatarUrl, wishlist.Id, appearance));
+				return await MeAsync(session, member, cancellationToken) is { } me ? TypedResults.Ok(me) : TypedResults.Unauthorized();
 			});
 
-			endpoints.MapPut("/me/appearance", async Task<Results<Ok<Appearance>, ValidationProblem>> (
+			endpoints.MapPut("/me/appearance", async Task<Results<Ok<Me>, UnauthorizedHttpResult, ValidationProblem>> (
 				ClaimsPrincipal user,
 				[FromServices] IDocumentSession session,
 				[FromBody] Appearance req,
@@ -63,9 +59,11 @@ internal static partial class WishlistsApi
 				if (errors.Count > 0) return TypedResults.ValidationProblem(errors);
 
 				var stream = await session.Events.FetchForWriting<MemberView>(user.MemberId, cancellationToken);
-				stream.AppendOne(new AppearanceChosen(req.ThemeId!, req.Mode));
+				var chosen = new AppearanceChosen(req.ThemeId!, req.Mode);
+				stream.AppendOne(chosen);
 				await session.SaveChangesAsync(cancellationToken);
-				return TypedResults.Ok(req);
+				var member = stream.Aggregate?.Apply(chosen);
+				return await MeAsync(session, member, cancellationToken) is { } me ? TypedResults.Ok(me) : TypedResults.Unauthorized();
 			});
 
 			endpoints.MapGet("/members", async Task<Ok<IReadOnlyList<Member>>> (
@@ -469,6 +467,13 @@ internal static partial class WishlistsApi
 	private static ProblemHttpResult OwnerForbidden() => TypedResults.Problem(
 		statusCode: StatusCodes.Status403Forbidden,
 		title: "You can't see or change bought marks on your own wishlist.");
+
+	/// <summary>The signed-in member as the app sees them, or null when the member or their wishlist doesn't exist.</summary>
+	private static async Task<Me?> MeAsync(IQuerySession session, MemberView? member, CancellationToken cancellationToken) {
+		if (member is null || await OwnWishlistAsync(session, member.Id, cancellationToken) is not { } wishlist) return null;
+		var appearance = member.Appearance is { } a ? new Appearance(a.ThemeId, a.Mode) : null;
+		return new Me(member.Id, member.Email, member.DisplayName, member.AvatarUrl, wishlist.Id, appearance);
+	}
 
 	private static Task<WishlistView?> OwnWishlistAsync(IQuerySession session, Guid memberId, CancellationToken cancellationToken) =>
 		session.Query<WishlistView>().FirstOrDefaultAsync(x => x.OwnerId == memberId, cancellationToken);
