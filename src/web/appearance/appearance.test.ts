@@ -25,7 +25,7 @@ describe('resolve', () => {
   });
 
   test('an unknown theme id shows the default theme in the chosen mode', () => {
-    expect(resolve({ themeId: 'forest', mode: 'dark' }, false)).toEqual({
+    expect(resolve({ themeId: 'neon', mode: 'dark' }, false)).toEqual({
       theme: indigo,
       scheme: 'dark',
       version: indigo.dark,
@@ -40,6 +40,16 @@ describe('resolve', () => {
     expect(defaultTheme.id).toBe('indigo');
     expect(themes[0]).toBe(defaultTheme);
   });
+
+  test('a known theme id picks that theme', () => {
+    expect(resolve({ themeId: 'forest', mode: 'dark' }, false).theme.id).toBe('forest');
+  });
+});
+
+describe('themes', () => {
+  test('the catalog lists the approved themes, the default first', () => {
+    expect(themes.map(x => x.id)).toEqual(['indigo', 'forest', 'plum', 'ocean', 'sunset', 'slate']);
+  });
 });
 
 describe('contrast', () => {
@@ -52,9 +62,21 @@ describe('contrast', () => {
 describe.each(themes.flatMap(t => (['light', 'dark'] as const).map(s => [t.id, s, t[s]] as const)))(
   '%s %s',
   (_, __, { colors }) => {
-    test('text reaches 4.5:1 on the background and on cards', () => {
-      expect(contrast(colors.ink, colors.ground)).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(colors.ink, colors.card)).toBeGreaterThanOrEqual(4.5);
+    test.each(['ink', 'muted', 'soft', 'danger'] as const)(
+      '%s text reaches 4.5:1 on the background and on cards',
+      key => {
+        expect(contrast(colors[key], colors.ground)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(colors[key], colors.card)).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+
+    test('faint icons reach 3:1 on cards', () => {
+      expect(contrast(colors.faint, colors.card)).toBeGreaterThanOrEqual(3);
+    });
+
+    test('text on buttons and on the hero reaches 4.5:1', () => {
+      expect(contrast(colors['on-primary'], colors.primary)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(colors['hero-muted'], colors.hero)).toBeGreaterThanOrEqual(4.5);
     });
 
     test('the "really want" color reaches 3:1 on cards', () => {

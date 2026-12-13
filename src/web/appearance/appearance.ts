@@ -3,7 +3,11 @@ import type { Appearance } from '../api';
 /** A theme's light or dark version. `bar` colors the phone's status bar through the theme-color meta tag. */
 export type Version = { colors: Colors; bar: string };
 
-/** The app's color variables, named without their `--wl-` prefix. Indigo's light version lists every one. */
+/**
+ * The app's color variables, named without their `--wl-` prefix. Indigo's light version lists every one. Other themes
+ * picked `soft`, `faint` and `field` at indigo's contrast against cards, darkened or lightened their primary for
+ * `primary-hover`, and reuse indigo's `danger`.
+ */
 type Colors = Record<keyof typeof indigoLight, string>;
 
 export type Theme = { id: string; name: string; light: Version; dark: Version };
@@ -58,8 +62,253 @@ const indigo: Theme = {
   },
 };
 
+const forest: Theme = {
+  id: 'forest',
+  name: 'Forest',
+  light: {
+    bar: '#1e5a37',
+    colors: {
+      'ground': '#f1f5f0',
+      'card': '#ffffff',
+      'ink': '#15241a',
+      'muted': '#536158',
+      'soft': '#35443a',
+      'faint': '#87908a',
+      'line': '#dce5da',
+      'field': '#c6d0c5',
+      'chip': '#e6eee4',
+      'primary': '#1e5a37',
+      'primary-hover': '#153f27',
+      'on-primary': '#ffffff',
+      'hero': '#1e5a37',
+      'hero-muted': '#cde3d3',
+      'accent': '#c2410c',
+      'accent-soft': '#fcebdf',
+      'danger': '#8a1f1f',
+    },
+  },
+  dark: {
+    bar: '#0e1611',
+    colors: {
+      'ground': '#0e1611',
+      'card': '#19241d',
+      'ink': '#e7f0e9',
+      'muted': '#9fb0a4',
+      'soft': '#c1cfc5',
+      'faint': '#6d7b71',
+      'line': '#28382d',
+      'field': '#324237',
+      'chip': '#28382d',
+      'primary': '#7ed09a',
+      'primary-hover': '#abe0bd',
+      'on-primary': '#0e1611',
+      'hero': '#19241d',
+      'hero-muted': '#cde3d3',
+      'accent': '#ff8a4c',
+      'accent-soft': '#3a2416',
+      'danger': '#ff8a80',
+    },
+  },
+};
+
+const plum: Theme = {
+  id: 'plum',
+  name: 'Plum',
+  light: {
+    bar: '#5b2a6e',
+    colors: {
+      'ground': '#f6f2f7',
+      'card': '#ffffff',
+      'ink': '#24152b',
+      'muted': '#625468',
+      'soft': '#4a3b50',
+      'faint': '#948b98',
+      'line': '#e7deea',
+      'field': '#d3cad7',
+      'chip': '#efe7f2',
+      'primary': '#5b2a6e',
+      'primary-hover': '#401d4d',
+      'on-primary': '#ffffff',
+      'hero': '#5b2a6e',
+      'hero-muted': '#e6d3ee',
+      'accent': '#c2255c',
+      'accent-soft': '#fbe6ee',
+      'danger': '#8a1f1f',
+    },
+  },
+  dark: {
+    bar: '#160f19',
+    colors: {
+      'ground': '#160f19',
+      'card': '#241a29',
+      'ink': '#f1e9f4',
+      'muted': '#b3a3ba',
+      'soft': '#cfc3d4',
+      'faint': '#7d7084',
+      'line': '#382a3f',
+      'field': '#44364b',
+      'chip': '#382a3f',
+      'primary': '#d6a4ea',
+      'primary-hover': '#e4c4f1',
+      'on-primary': '#160f19',
+      'hero': '#241a29',
+      'hero-muted': '#e6d3ee',
+      'accent': '#ff7fa8',
+      'accent-soft': '#3d1b29',
+      'danger': '#ff8a80',
+    },
+  },
+};
+
+const ocean: Theme = {
+  id: 'ocean',
+  name: 'Ocean',
+  light: {
+    bar: '#0b4f6c',
+    colors: {
+      'ground': '#eff5f8',
+      'card': '#ffffff',
+      'ink': '#10232d',
+      'muted': '#4f626c',
+      'soft': '#30434d',
+      'faint': '#839098',
+      'line': '#d8e4ea',
+      'field': '#c2cfd6',
+      'chip': '#e3edf2',
+      'primary': '#0b4f6c',
+      'primary-hover': '#08374c',
+      'on-primary': '#ffffff',
+      'hero': '#0b4f6c',
+      'hero-muted': '#cce3ee',
+      'accent': '#d9481c',
+      'accent-soft': '#fce9e2',
+      'danger': '#8a1f1f',
+    },
+  },
+  dark: {
+    bar: '#0b151b',
+    colors: {
+      'ground': '#0b151b',
+      'card': '#15232c',
+      'ink': '#e6f1f6',
+      'muted': '#9bb0bb',
+      'soft': '#bdced6',
+      'faint': '#687a85',
+      'line': '#233743',
+      'field': '#2c414c',
+      'chip': '#233743',
+      'primary': '#6cc4e8',
+      'primary-hover': '#9fd9f0',
+      'on-primary': '#0b151b',
+      'hero': '#15232c',
+      'hero-muted': '#cce3ee',
+      'accent': '#ff8a65',
+      'accent-soft': '#3a2219',
+      'danger': '#ff8a80',
+    },
+  },
+};
+
+const sunset: Theme = {
+  id: 'sunset',
+  name: 'Sunset',
+  light: {
+    bar: '#9a3412',
+    colors: {
+      'ground': '#fbf4ee',
+      'card': '#ffffff',
+      'ink': '#2a1810',
+      'muted': '#6a564b',
+      'soft': '#503c33',
+      'faint': '#998c84',
+      'line': '#eee0d5',
+      'field': '#d9cabf',
+      'chip': '#f5e9df',
+      'primary': '#9a3412',
+      'primary-hover': '#6c240d',
+      'on-primary': '#ffffff',
+      'hero': '#9a3412',
+      'hero-muted': '#f7d9c8',
+      'accent': '#be185d',
+      'accent-soft': '#fbe4ee',
+      'danger': '#8a1f1f',
+    },
+  },
+  dark: {
+    bar: '#1a110c',
+    colors: {
+      'ground': '#1a110c',
+      'card': '#281c15',
+      'ink': '#f7ece4',
+      'muted': '#bfa899',
+      'soft': '#d7c5b9',
+      'faint': '#847266',
+      'line': '#3d2c22',
+      'field': '#4a382e',
+      'chip': '#3d2c22',
+      'primary': '#fdba8c',
+      'primary-hover': '#fed2b4',
+      'on-primary': '#1a110c',
+      'hero': '#281c15',
+      'hero-muted': '#f7d9c8',
+      'accent': '#f472b6',
+      'accent-soft': '#3d1a2a',
+      'danger': '#ff8a80',
+    },
+  },
+};
+
+const slate: Theme = {
+  id: 'slate',
+  name: 'Slate',
+  light: {
+    bar: '#334155',
+    colors: {
+      'ground': '#f3f4f6',
+      'card': '#ffffff',
+      'ink': '#111827',
+      'muted': '#4b5563',
+      'soft': '#38414f',
+      'faint': '#888f98',
+      'line': '#e1e4e8',
+      'field': '#c9cdd3',
+      'chip': '#eaecef',
+      'primary': '#334155',
+      'primary-hover': '#242e3c',
+      'on-primary': '#ffffff',
+      'hero': '#334155',
+      'hero-muted': '#d5dbe3',
+      'accent': '#dc2626',
+      'accent-soft': '#fde8e8',
+      'danger': '#8a1f1f',
+    },
+  },
+  dark: {
+    bar: '#0f1115',
+    colors: {
+      'ground': '#0f1115',
+      'card': '#1b1f26',
+      'ink': '#eceef1',
+      'muted': '#a3aab5',
+      'soft': '#c4c9d0',
+      'faint': '#70767f',
+      'line': '#2b313b',
+      'field': '#363c47',
+      'chip': '#2b313b',
+      'primary': '#a5b4cc',
+      'primary-hover': '#c5cede',
+      'on-primary': '#0f1115',
+      'hero': '#1b1f26',
+      'hero-muted': '#d5dbe3',
+      'accent': '#f87171',
+      'accent-soft': '#3b1d1d',
+      'danger': '#ff8a80',
+    },
+  },
+};
+
 /** Every theme a member can pick, the default first. */
-export const themes: readonly Theme[] = [indigo];
+export const themes: readonly Theme[] = [indigo, forest, plum, ocean, sunset, slate];
 export const defaultTheme = indigo;
 
 export const modes = [
