@@ -14,6 +14,14 @@
             "DisplayName": "Ada Example",
             "AvatarUrl": "https://example.com/ada.png"
           }
+        },
+        {
+          "type": "appearance_chosen",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.AppearanceChosen, UnMango.Wishlists.Api",
+          "data": {
+            "ThemeId": "indigo",
+            "Mode": "dark"
+          }
         }
       ]
     },

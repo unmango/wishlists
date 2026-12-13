@@ -7,6 +7,7 @@ namespace UnMango.Wishlists.Api;
 
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(Me))]
+[JsonSerializable(typeof(Appearance))]
 [JsonSerializable(typeof(IReadOnlyList<Member>))]
 [JsonSerializable(typeof(ItemRequest))]
 [JsonSerializable(typeof(RenameWishlist))]

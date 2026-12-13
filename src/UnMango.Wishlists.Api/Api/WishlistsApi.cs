@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Marten;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -8,7 +9,7 @@ using UnMango.Wishlists.Api.Thumbnails;
 
 namespace UnMango.Wishlists.Api.Api;
 
-internal static class WishlistsApi
+internal static partial class WishlistsApi
 {
 	private const int MaxNameLength = 200;
 	private const int MaxNotesLength = 2000;
@@ -16,6 +17,9 @@ internal static class WishlistsApi
 	private const int MaxImportItems = 200;
 	private const int MaxReorderItems = 1000;
 	private const int MaxQuantity = 99;
+
+	[GeneratedRegex("^[a-z][a-z0-9-]{0,39}\\z")]
+	private static partial Regex ThemeIdPattern();
 
 	extension(IEndpointRouteBuilder endpoints)
 	{
@@ -38,10 +42,28 @@ internal static class WishlistsApi
 			) => {
 				var memberId = user.MemberId;
 				var member = await session.LoadAsync<MemberView>(memberId, cancellationToken);
-				var wishlist = await OwnWishlistAsync(session, memberId, cancellationToken);
-				if (member is null || wishlist is null) return TypedResults.Unauthorized();
+				return await MeAsync(session, member, cancellationToken) is { } me ? TypedResults.Ok(me) : TypedResults.Unauthorized();
+			});
 
-				return TypedResults.Ok(new Me(member.Id, member.Email, member.DisplayName, member.AvatarUrl, wishlist.Id));
+			endpoints.MapPut("/me/appearance", async Task<Results<Ok<Me>, UnauthorizedHttpResult, ValidationProblem>> (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromBody] Appearance req,
+				CancellationToken cancellationToken
+			) => {
+				var errors = new Dictionary<string, string[]>();
+				if (!ThemeIdPattern().IsMatch(req.ThemeId ?? "")) {
+					errors["themeId"] = ["Theme id must be 1-40 lower-case letters, digits or dashes, starting with a letter."];
+				}
+				if (req.Mode is not ("phone" or "light" or "dark")) errors["mode"] = ["Mode must be phone, light or dark."];
+				if (errors.Count > 0) return TypedResults.ValidationProblem(errors);
+
+				var stream = await session.Events.FetchForWriting<MemberView>(user.MemberId, cancellationToken);
+				var chosen = new AppearanceChosen(req.ThemeId!, req.Mode);
+				stream.AppendOne(chosen);
+				await session.SaveChangesAsync(cancellationToken);
+				var member = stream.Aggregate?.Apply(chosen);
+				return await MeAsync(session, member, cancellationToken) is { } me ? TypedResults.Ok(me) : TypedResults.Unauthorized();
 			});
 
 			endpoints.MapGet("/members", async Task<Ok<IReadOnlyList<Member>>> (
@@ -445,6 +467,13 @@ internal static class WishlistsApi
 	private static ProblemHttpResult OwnerForbidden() => TypedResults.Problem(
 		statusCode: StatusCodes.Status403Forbidden,
 		title: "You can't see or change bought marks on your own wishlist.");
+
+	/// <summary>The signed-in member as the app sees them, or null when the member or their wishlist doesn't exist.</summary>
+	private static async Task<Me?> MeAsync(IQuerySession session, MemberView? member, CancellationToken cancellationToken) {
+		if (member is null || await OwnWishlistAsync(session, member.Id, cancellationToken) is not { } wishlist) return null;
+		var appearance = member.Appearance is { } a ? new Appearance(a.ThemeId, a.Mode) : null;
+		return new Me(member.Id, member.Email, member.DisplayName, member.AvatarUrl, wishlist.Id, appearance);
+	}
 
 	private static Task<WishlistView?> OwnWishlistAsync(IQuerySession session, Guid memberId, CancellationToken cancellationToken) =>
 		session.Query<WishlistView>().FirstOrDefaultAsync(x => x.OwnerId == memberId, cancellationToken);
