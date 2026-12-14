@@ -16,8 +16,8 @@
   },
   {
     "pname": "JasperFx",
-    "version": "3.24.0",
-    "hash": "sha256-aqsXq8jEW0k00mlPtIikWU1Y0IRRqdyWEwYkiKbjUes="
+    "version": "3.24.1",
+    "hash": "sha256-DNANUtb3ilHNsJpgVGtvYQOU3CBqfH4V6svJzZbcroQ="
   },
   {
     "pname": "JasperFx.Events",
@@ -26,13 +26,13 @@
   },
   {
     "pname": "JasperFx.Events",
-    "version": "3.24.0",
-    "hash": "sha256-fwfTaQg0BVmJw/H1jPaiG7OONjY7qvh7X4oQXlkrwD8="
+    "version": "3.24.1",
+    "hash": "sha256-q9WZ7FvK6MhKNUXUvZKsH9H0oEvbtayr3FpOplIYX+8="
   },
   {
     "pname": "Marten",
-    "version": "10.0.0",
-    "hash": "sha256-+F2Dug99ynnpBD8Uf0o5G5GheuWU1hKQvdcb2NhhNTI="
+    "version": "10.1.0",
+    "hash": "sha256-n6i1rG3kdvlxSlqqzz+AplVJhHuzDZy5gHkB3HLCeiM="
   },
   {
     "pname": "Microsoft.AspNetCore.Authentication.Google",
