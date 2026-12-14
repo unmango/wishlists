@@ -88,11 +88,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1770585520,
-        "narHash": "sha256-yBz9Ozd5Wb56i3e3cHZ8WcbzCQ9RlVaiW18qDYA/AzA=",
+        "lastModified": 1797206615,
+        "narHash": "sha256-9YiamQtv8Fy+1CRtN7hVOm0/cZCfFMU0BNJvswCHv9g=",
         "owner": "nix-community",
         "repo": "gomod2nix",
-        "rev": "1201ddd1279c35497754f016ef33d5e060f3da8d",
+        "rev": "6df2d275f3b204b528f41ae9679b30e08e183a70",
         "type": "github"
       },
       "original": {
@@ -146,11 +146,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797028284,
-        "narHash": "sha256-8UD+ZBZxukSS0byNhCF15CvAN0L8bqhpGDCnmx7t0Zk=",
+        "lastModified": 1797232942,
+        "narHash": "sha256-2OSTmUg51+TygERLytVaugFdGcifNtpp+lpS9ImjSaM=",
         "owner": "UnstoppableMango",
         "repo": "nix",
-        "rev": "973138fb1452818b6cae0ea9db27251de9af8263",
+        "rev": "c305cd68fe98dbcaecbb9b3d2c9be4d601c4abfd",
         "type": "github"
       },
       "original": {
