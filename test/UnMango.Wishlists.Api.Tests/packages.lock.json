@@ -105,8 +105,8 @@
       },
       "JasperFx": {
         "type": "Transitive",
-        "resolved": "3.24.0",
-        "contentHash": "OU7wBxmG/O652k93U+KwbA9/SNNDeswtzuSOL28CWxadtTBx2V+c325Sa832aH9iYtLZ9GPixtqAHSKzBFOPxA==",
+        "resolved": "3.24.1",
+        "contentHash": "unLcnqfoYTZfQvAsriZxLIZnvbX8X0huNNWDK8vUJwDAB3OdEtxVqaPeL4QxdOtwH/WSNNjzPRUrseayVz0YjQ==",
         "dependencies": {
           "FastExpressionCompiler": "6.0.0",
           "ImTools": "4.0.0",
@@ -121,19 +121,19 @@
       },
       "JasperFx.Events": {
         "type": "Transitive",
-        "resolved": "3.24.0",
-        "contentHash": "+pRpSO0/SauQx7o8XFVlyYNdbP3IKN/hMPH20/v4YEBFAwQHNBmuF6kRJ+Q68BQ1SDgci3A2i5kDqY+cfNvi4w==",
+        "resolved": "3.24.1",
+        "contentHash": "RkWHOpqk0BSF1qgxqRtp4qPyJFabLKOBNKcJGvUZZY583fw01HCkRYQlUZ+MLcxjilWC9+iT3L6gvEV6aGc0Iw==",
         "dependencies": {
-          "JasperFx": "3.24.0"
+          "JasperFx": "3.24.1"
         }
       },
       "Marten": {
         "type": "Transitive",
-        "resolved": "10.0.0",
-        "contentHash": "RvQqHNM/WECWi93Cn+u/GZg5vlo4psY9twL+lp5+MLHM6bFOFiIK3wP5Iu31ua2XxH5iTq06W67ek1d2qZVE9g==",
+        "resolved": "10.1.0",
+        "contentHash": "DHkkoJFFbLJHrec8a7PxW2EjsDYL49byYPI8X35g8KVZluZwAmMWYif5Cs5YnNvbQbeWhWAitjtd0eF4gZuowQ==",
         "dependencies": {
-          "JasperFx": "3.24.0",
-          "JasperFx.Events": "3.24.0",
+          "JasperFx": "3.24.1",
+          "JasperFx.Events": "3.24.1",
           "Microsoft.IO.RecyclableMemoryStream": "3.0.1",
           "Weasel.Postgresql": "10.0.1",
           "Weasel.Storage": "10.0.1"
@@ -604,7 +604,7 @@
       "unmango.wishlists.api": {
         "type": "Project",
         "dependencies": {
-          "Marten": "[10.0.0, )",
+          "Marten": "[10.1.0, )",
           "Microsoft.AspNetCore.Authentication.Google": "[11.0.1, )",
           "Microsoft.AspNetCore.OpenApi": "[11.0.1, )",
           "Vite.AspNetCore": "[2.4.1, )"
