@@ -237,7 +237,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # renovate: datasource=github-releases depName=dprint/dprint
-      DPRINT_VERSION: 0.67.0
+      DPRINT_VERSION: 0.67.1
     steps:
       - uses: actions/checkout@v7
 
