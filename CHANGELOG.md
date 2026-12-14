@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.1.16](https://github.com/unmango/wishlists/compare/v0.1.15...v0.1.16) (2026-12-14)
+
+
+### Features
+
+* add the approved themes ([#603](https://github.com/unmango/wishlists/issues/603)) ([1946592](https://github.com/unmango/wishlists/commit/1946592e160db14eff54964ab566cd23a533928d))
+* let members set their own display name ([#602](https://github.com/unmango/wishlists/issues/602)) ([8baf722](https://github.com/unmango/wishlists/commit/8baf72255170b26f908e62783428bd962716f464))
+* let owners give their wishlist a title ([#601](https://github.com/unmango/wishlists/issues/601)) ([2da7e0c](https://github.com/unmango/wishlists/commit/2da7e0c9874413298b13fa9ea90947a6852ee057))
+* pick an appearance from the You sheet ([#600](https://github.com/unmango/wishlists/issues/600)) ([3bb2f17](https://github.com/unmango/wishlists/commit/3bb2f179cb8d43e9071b138bb9b1313777927fd3))
+
+
+### Documentation
+
+* add appearance and naming terms to CONTEXT.md ([#580](https://github.com/unmango/wishlists/issues/580)) ([c27bc81](https://github.com/unmango/wishlists/commit/c27bc814a62c24366aca9a4a11ed0e32888da96c))
+
+
+### Dependencies
+
+* update dependency dprint/dprint to v0.67.0 ([#587](https://github.com/unmango/wishlists/issues/587)) ([2f652ba](https://github.com/unmango/wishlists/commit/2f652bacca74fee2ad228f1276576990c2cfa4f2))
+* update dependency marten to v10 ([#557](https://github.com/unmango/wishlists/issues/557)) ([f633017](https://github.com/unmango/wishlists/commit/f633017f6a9138b09b3c9820f50f979ddb857205))
+
 ## [0.1.15](https://github.com/unmango/wishlists/compare/v0.1.14...v0.1.15) (2026-12-12)
 
 
