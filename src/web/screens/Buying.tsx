@@ -2,6 +2,7 @@ import type { MyPurchase } from '../api';
 import { Card, ErrorMessage, Loading, PageHeader, Screen, Thumbnail } from '../components/ui';
 import { formatPrice, linkHost, toNumber } from '../format';
 import { href, useMyPurchases, useReadOnly } from '../hooks';
+import { firstName, plural } from '../shares';
 
 function groupByOwner(purchases: MyPurchase[]) {
   const groups = new Map<string, { ownerName: string; wishlistId: string; items: MyPurchase[] }>();
@@ -19,6 +20,13 @@ function note(item: MyPurchase, ownerName: string) {
   if (item.removedByOwner) return `${owner} removed this from their list`;
   if (item.ownerWantsFewer) return `${owner} now wants fewer of these`;
   return undefined;
+}
+
+/** Who else is in my group gift. Surprise me leaves out their names, so this counts them instead. */
+function groupGiftWith(item: MyPurchase) {
+  if (item.others.length > 0) return `Group gift with ${item.others.map(firstName).join(', ')}`;
+  const count = toNumber(item.otherCount) ?? 0;
+  return count > 0 ? `Group gift with ${plural(count, 'other')}` : 'Group gift, nobody else in it yet';
 }
 
 export function Buying() {
@@ -69,9 +77,7 @@ export function Buying() {
                           </span>
                           {item.groupGiftId && (
                             <span className='text-[13px] text-soft'>
-                              {item.others.length > 0
-                                ? `Group gift with ${item.others.map(x => x.split(' ')[0]).join(', ')}`
-                                : 'Group gift, nobody else in it yet'}
+                              {groupGiftWith(item)}
                             </span>
                           )}
                         </div>

@@ -1,10 +1,10 @@
-import { faCheck } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faGift } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type FormEvent, useId, useState } from 'react';
 import type { Me } from '../api';
 import { modes, themeFor, themes } from '../appearance/appearance';
 import { displayNameLimit, memberUsingName, parseDisplayName } from '../displayName';
-import { useMembers, useReadOnly, useSetAppearance, useSetDisplayName, useSignOut } from '../hooks';
+import { useMembers, useReadOnly, useSetAppearance, useSetDisplayName, useSetSurpriseMe, useSignOut } from '../hooks';
 import { BottomSheet } from './BottomSheet';
 import { ErrorMessage } from './ui';
 
@@ -75,7 +75,33 @@ function DisplayNameForm({ me, readOnly }: { me: Me; readOnly: boolean }) {
   );
 }
 
-/** The signed-in member's own sheet: their display name, appearance, and signing out. */
+/** A toggle that hides which other gift-giver is getting each item, on every wishlist I look at. */
+function SurpriseMeSwitch({ me, readOnly }: { me: Me; readOnly: boolean }) {
+  const setSurpriseMe = useSetSurpriseMe();
+  const on = me.surpriseMe;
+  return (
+    <div className='flex flex-col gap-2'>
+      <button
+        type='button'
+        aria-pressed={on}
+        disabled={readOnly || setSurpriseMe.isMutating}
+        onClick={() => void setSurpriseMe.trigger(!on)}
+        className={`flex h-13 items-center gap-2.5 rounded-xl border px-3.5 text-left text-base disabled:opacity-50 ${
+          on ? 'border-primary bg-chip' : 'border-field bg-card'
+        }`}
+      >
+        <FontAwesomeIcon icon={faGift} className={`text-lg ${on ? 'text-primary' : 'text-field'}`} aria-hidden='true' />
+        Surprise me
+      </button>
+      <p className='m-0 text-sm text-soft'>
+        Hides who’s getting what on other wishlists. You still see which items someone took.
+      </p>
+      {setSurpriseMe.error && <ErrorMessage error={setSurpriseMe.error} />}
+    </div>
+  );
+}
+
+/** The signed-in member's own sheet: their display name, appearance, Surprise me, and signing out. */
 export function YouSheet({ me, open, onClose }: Props) {
   const titleId = useId();
   const setAppearance = useSetAppearance();
@@ -149,6 +175,9 @@ export function YouSheet({ me, open, onClose }: Props) {
       </fieldset>
 
       {setAppearance.error && <ErrorMessage error={setAppearance.error} />}
+
+      <SurpriseMeSwitch me={me} readOnly={readOnly} />
+
       {signOut.error && <ErrorMessage error={signOut.error} />}
 
       <button

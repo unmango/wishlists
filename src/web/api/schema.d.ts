@@ -226,6 +226,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/surprise-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChooseSurpriseMe"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Me"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/members": {
         parameters: {
             query?: never;
@@ -955,6 +1001,9 @@ export interface components {
         ChooseDisplayName: {
             name: null | string;
         };
+        ChooseSurpriseMe: {
+            on: boolean;
+        };
         GiftCopy: {
             /** Format: uuid */
             groupGiftId: null | string;
@@ -987,8 +1036,8 @@ export interface components {
         };
         Giver: {
             /** Format: uuid */
-            id: string;
-            name: string;
+            id: null | string;
+            name: null | string;
             /** Format: double */
             share?: null | number | string;
         };
@@ -1033,6 +1082,7 @@ export interface components {
             appearance: null | components["schemas"]["Appearance"];
             googleName: string;
             chosenName: null | string;
+            surpriseMe: boolean;
         };
         Member: {
             /** Format: uuid */
@@ -1065,6 +1115,8 @@ export interface components {
             groupGiftId: null | string;
             others: string[];
             ownerWantsFewer: boolean;
+            /** Format: int32 */
+            otherCount: number | string;
         };
         OwnItem: {
             /** Format: uuid */

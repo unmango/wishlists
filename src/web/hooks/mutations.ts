@@ -180,3 +180,14 @@ export function useSetDisplayName() {
     await Promise.all([mutate(['/api/me'], data), mutate(['/api/members'])]);
   }, options);
 }
+
+/** Turns Surprise me on or off, then reloads every wishlist and my purchases so the screens hide the names or bring them back. */
+export function useSetSurpriseMe() {
+  const mutate = useMutate();
+  return useSWRMutation('set-surprise-me', async (_, { arg: on }: { arg: boolean }) => {
+    const { data } = await client.PUT('/api/me/surprise-me', { body: { on } });
+    if (!data) return;
+    // Passing data keeps the signed-in member in place, as in useSetAppearance.
+    await Promise.all([mutate(['/api/me'], data), mutate(['/api/wishlists/{id}']), mutate(['/api/purchases/mine'])]);
+  }, options);
+}
