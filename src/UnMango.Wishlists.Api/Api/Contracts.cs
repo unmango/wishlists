@@ -12,7 +12,11 @@ public sealed record Me(
 	Guid WishlistId,
 	Appearance? Appearance,
 	string GoogleName,
-	string? ChosenName);
+	string? ChosenName,
+	bool SurpriseMe);
+
+/// <summary>Turns Surprise me on or off for the signed-in member.</summary>
+public sealed record ChooseSurpriseMe(bool On);
 
 /// <summary>The name a member wants others to see, or null to go back to their Google name.</summary>
 public sealed record ChooseDisplayName(string? Name);
@@ -102,8 +106,10 @@ public sealed record GiftItem(
 /// <param name="BuyingNote">What the gift-givers on this copy are getting, when they said.</param>
 public sealed record GiftCopy(Guid? GroupGiftId, IReadOnlyList<Giver> Givers, string? BuyingNote = null);
 
+/// <param name="Id">Null when the viewer has Surprise me on and this gift-giver isn't them.</param>
+/// <param name="Name">Null when the viewer has Surprise me on and this gift-giver isn't them.</param>
 /// <param name="Share">What this gift-giver put into a group gift, when they set one.</param>
-public sealed record Giver(Guid Id, string Name, decimal? Share = null);
+public sealed record Giver(Guid? Id, string? Name, decimal? Share = null);
 
 /// <summary>A wishlist as a gift-giver sees it.</summary>
 public sealed record GiftWishlist(
@@ -114,7 +120,8 @@ public sealed record GiftWishlist(
 	IReadOnlyList<GiftItem> Items);
 
 /// <summary>A copy the signed-in member took on someone else's list, alone or in a group gift.</summary>
-/// <param name="Others">Everyone else in the group gift.</param>
+/// <param name="Others">The names of everyone else in the group gift, or none when the member has Surprise me on.</param>
+/// <param name="OtherCount">How many others are in the group gift.</param>
 /// <param name="OwnerWantsFewer">The owner lowered the quantity below the copies gift-givers took.</param>
 /// <param name="Copy">Which of my own copies of the item this is, counted from zero; null for a group gift.</param>
 public sealed record MyPurchase(
@@ -130,6 +137,7 @@ public sealed record MyPurchase(
 	Guid? GroupGiftId,
 	IReadOnlyList<string> Others,
 	bool OwnerWantsFewer,
+	int OtherCount,
 	string? BuyingNote,
 	int? Copy);
 

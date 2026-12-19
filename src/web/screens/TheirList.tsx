@@ -9,10 +9,9 @@ import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnai
 import { copyState } from '../copies';
 import { formatPrice, linkHost, wishlistName } from '../format';
 import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
-import { shareSchema, shareTotal } from '../shares';
+import { firstName, groupGiftLabel, shareSchema, shareTotal } from '../shares';
 import { type Sort, takenGroups } from '../sorting/sorts';
 
-const firstName = (name: string) => name.split(' ')[0] || 'Someone';
 const outline =
   'h-11 flex-1 rounded-[10px] border-[1.5px] border-primary bg-card text-[15px] font-medium text-primary disabled:opacity-50 md:flex-auto md:px-3 md:whitespace-nowrap';
 const chip = 'h-11 rounded-[10px] bg-chip px-3.5 text-sm text-soft disabled:opacity-50';
@@ -62,11 +61,11 @@ type SharesProps = {
   act: (a: GiftAction) => void;
 };
 
-/** Each gift-giver's share in a group gift and their total. Only I can change mine. */
+/** Each gift-giver's share in a group gift and their total. Only I can change mine. Surprise me leaves the others out but counts their shares in the total. */
 function Shares({ copy, groupGiftId, total, me, busy, act }: SharesProps) {
   return (
     <ul className='flex flex-col gap-1.5 pl-6 text-[13px] text-soft'>
-      {copy.givers.map(g => {
+      {copy.givers.filter(g => g.id != null).map(g => {
         const share = g.share == null ? '' : String(g.share);
         return (
           <li key={g.id}>
@@ -112,7 +111,6 @@ type CopyProps = {
 /** One taken copy: who holds it, and what I can do with it. */
 function CopyLine({ copy, copyNumber, me, label, canChipIn, busy, act }: CopyProps) {
   const mine = copy.givers.some(g => g.id === me.id);
-  const names = copy.givers.map(g => (g.id === me.id ? 'you' : firstName(g.name))).join(', ');
   const note = (
     <BuyingNote
       note={copy.buyingNote}
@@ -134,7 +132,7 @@ function CopyLine({ copy, copyNumber, me, label, canChipIn, busy, act }: CopyPro
             }`}
           >
             <FontAwesomeIcon icon={faPeopleGroup} aria-hidden='true' />
-            Group gift: {names}
+            Group gift: {groupGiftLabel(copy, me.id)}
           </div>
           {mine && (
             <button
@@ -168,7 +166,7 @@ function CopyLine({ copy, copyNumber, me, label, canChipIn, busy, act }: CopyPro
   if (!mine) {
     return (
       <li className='flex flex-col gap-1 text-sm text-muted'>
-        {firstName(copy.givers[0]?.name ?? '')} is getting {label}
+        {firstName(copy.givers[0]?.name)} is getting {label}
         {note}
       </li>
     );

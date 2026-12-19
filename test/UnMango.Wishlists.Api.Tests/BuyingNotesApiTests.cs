@@ -187,6 +187,22 @@ public sealed class BuyingNotesApiTests(AppFixture app)
 	}
 
 	[Fact]
+	public async Task Surprise_me_shows_buying_notes_without_their_writers() {
+		var setup = await OwnerWantsAsync();
+		var (bobId, bob) = await app.JoinAsync("Bob");
+		var (_, cy) = await app.JoinAsync("Cy");
+		await MarkAsync(bob, setup, "Book one");
+		await cy.PutAsJsonAsync("/api/me/surprise-me", new ChooseSurpriseMe(true), Ct);
+
+		var copy = Assert.Single(Assert.Single(
+			(await cy.GetFromJsonAsync<GiftWishlist>($"/api/wishlists/{setup.WishlistId}", Ct))!.Items).Copies);
+
+		Assert.Equal("Book one", copy.BuyingNote);
+		Assert.Equal((null, null), (Assert.Single(copy.Givers).Id, copy.Givers[0].Name));
+		Assert.DoesNotContain(bobId.ToString(), await cy.GetStringAsync($"/api/wishlists/{setup.WishlistId}", Ct));
+	}
+
+	[Fact]
 	public async Task The_owner_never_receives_a_buying_note() {
 		var setup = await OwnerWantsAsync();
 		var (_, bob) = await app.JoinAsync("Bob");

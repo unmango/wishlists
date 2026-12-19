@@ -29,6 +29,13 @@
           "data": {
             "Name": "Ace"
           }
+        },
+        {
+          "type": "surprise_me_chosen",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.SurpriseMeChosen, UnMango.Wishlists.Api",
+          "data": {
+            "On": true
+          }
         }
       ]
     },
