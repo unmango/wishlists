@@ -1,4 +1,4 @@
-import { faCheck, faPeopleGroup, faStar } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faInfinity, faPeopleGroup, faStar } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type FormEvent, useId, useState } from 'react';
 import type { OwnItem } from '../api';
@@ -163,19 +163,40 @@ function ItemForm({ item, writeInOn, titleId, onDone }: FormProps) {
           {errors.price && <span id={`${errorId}-price`} className='text-danger'>{errors.price}</span>}
         </label>
 
-        <label className='flex w-28 flex-col gap-1.5 text-[13px] font-medium text-soft'>
-          How many?
-          <input
-            {...described('quantity')}
-            className={input('quantity')}
-            inputMode='numeric'
-            value={fields.quantity}
-            onChange={e => set('quantity', e.target.value)}
-            maxLength={2}
-          />
-          {errors.quantity && <span id={`${errorId}-quantity`} className='text-danger'>{errors.quantity}</span>}
-        </label>
+        {!fields.openEnded && (
+          <label className='flex w-28 flex-col gap-1.5 text-[13px] font-medium text-soft'>
+            How many?
+            <input
+              {...described('quantity')}
+              className={input('quantity')}
+              inputMode='numeric'
+              value={fields.quantity}
+              onChange={e => set('quantity', e.target.value)}
+              maxLength={2}
+            />
+            {errors.quantity && <span id={`${errorId}-quantity`} className='text-danger'>{errors.quantity}</span>}
+          </label>
+        )}
       </div>
+      {item?.openEnded && !fields.openEnded && fields.quantity === '' && (
+        <p className='m-0 text-[13px] text-soft'>Leave “How many?” empty to keep every copy gift-givers took.</p>
+      )}
+
+      <button
+        type='button'
+        aria-pressed={fields.openEnded}
+        onClick={() => set('openEnded', !fields.openEnded)}
+        className={`flex h-13 items-center gap-2.5 rounded-xl border px-3.5 text-left text-base ${
+          fields.openEnded ? 'border-primary bg-chip' : 'border-field bg-card'
+        }`}
+      >
+        <FontAwesomeIcon
+          icon={faInfinity}
+          className={`text-lg ${fields.openEnded ? 'text-primary' : 'text-field'}`}
+          aria-hidden='true'
+        />
+        As many as people give
+      </button>
 
       <label className='flex flex-col gap-1.5 text-[13px] font-medium text-soft'>
         Notes (optional)

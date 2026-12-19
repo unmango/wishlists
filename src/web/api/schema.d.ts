@@ -1246,6 +1246,7 @@ export interface components {
             quantity: number | string;
             goodForGroupGift: boolean;
             copies: components["schemas"]["GiftCopy"][];
+            openEnded: boolean;
             writer?: null | components["schemas"]["Giver"];
         };
         GiftWishlist: {
@@ -1294,6 +1295,7 @@ export interface components {
             /** Format: int32 */
             quantity?: null | number | string;
             goodForGroupGift?: null | boolean;
+            openEnded?: null | boolean;
         };
         MarkBought: {
             buyingNote?: null | string;
@@ -1347,6 +1349,8 @@ export interface components {
             buyingNote: null | string;
             /** Format: int32 */
             copy: null | number | string;
+            /** Format: double */
+            share: null | number | string;
             /** @default false */
             writeIn: boolean;
             writerName?: null | string;
@@ -1364,6 +1368,7 @@ export interface components {
             /** Format: int32 */
             quantity: number | string;
             goodForGroupGift: boolean;
+            openEnded: boolean;
         };
         OwnWishlist: {
             /** Format: uuid */
@@ -1415,6 +1420,7 @@ export interface components {
             reallyWant: boolean;
             /** @default false */
             gettingIt: boolean;
+            openEnded?: null | boolean;
         };
     };
     responses: never;

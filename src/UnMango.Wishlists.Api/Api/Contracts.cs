@@ -36,7 +36,10 @@ public sealed record Member(
 	string? WishlistTitle);
 
 /// <summary>An item the owner saves.</summary>
-/// <param name="Quantity">Defaults to one, or to the item's current quantity on an edit, for phones still on an older release.</param>
+/// <param name="Quantity">
+/// Defaults to one, or to the item's current quantity on an edit, for phones still on an older release. An open-ended item ignores it.
+/// </param>
+/// <param name="OpenEnded">Defaults to false, or to the item's current flag on an edit, for phones still on an older release.</param>
 public sealed record ItemRequest(
 	string Name,
 	string? Link,
@@ -44,12 +47,14 @@ public sealed record ItemRequest(
 	string? Notes,
 	bool ReallyWant,
 	int? Quantity = null,
-	bool? GoodForGroupGift = null);
+	bool? GoodForGroupGift = null,
+	bool? OpenEnded = null);
 
 /// <summary>A write-in a gift-giver saves on someone else's wishlist: an item's fields, less "really want".</summary>
 /// <param name="Quantity">Defaults to one, or to the write-in's current quantity on an edit.</param>
 /// <param name="ReallyWant">Only the owner says what they really want, so the API refuses true.</param>
 /// <param name="GettingIt">On adding, also marks one copy bought for the writer. Edits ignore it.</param>
+/// <param name="OpenEnded">Gift-givers may take any number of copies. Defaults to false, or to the write-in's current setting on an edit.</param>
 public sealed record WriteInRequest(
 	string Name,
 	string? Link,
@@ -58,9 +63,10 @@ public sealed record WriteInRequest(
 	int? Quantity = null,
 	bool? GoodForGroupGift = null,
 	bool ReallyWant = false,
-	bool GettingIt = false)
+	bool GettingIt = false,
+	bool? OpenEnded = null)
 {
-	public ItemRequest AsItem() => new(Name, Link, Price, Notes, ReallyWant, Quantity, GoodForGroupGift);
+	public ItemRequest AsItem() => new(Name, Link, Price, Notes, ReallyWant, Quantity, GoodForGroupGift, OpenEnded);
 }
 
 /// <summary>Takes a free copy for a group gift, or with <paramref name="FromMine" /> opens a copy I marked bought to others.</summary>
@@ -100,7 +106,8 @@ public sealed record OwnItem(
 	bool ReallyWant,
 	string? Thumbnail,
 	int Quantity,
-	bool GoodForGroupGift);
+	bool GoodForGroupGift,
+	bool OpenEnded);
 
 /// <summary>A wishlist as its owner sees it. Deliberately has no bought fields.</summary>
 public sealed record OwnWishlist(Guid Id, string? Title, IReadOnlyList<OwnItem> Items);
@@ -120,6 +127,7 @@ public sealed record GiftItem(
 	int Quantity,
 	bool GoodForGroupGift,
 	IReadOnlyList<GiftCopy> Copies,
+	bool OpenEnded,
 	Giver? Writer = null);
 
 /// <summary>A taken copy: one gift-giver's, or a group gift's when it has a <paramref name="GroupGiftId" />.</summary>
@@ -146,6 +154,7 @@ public sealed record GiftWishlist(
 /// <param name="OtherCount">How many others are in the group gift.</param>
 /// <param name="OwnerWantsFewer">The owner lowered the quantity below the copies gift-givers took.</param>
 /// <param name="Copy">Which of my own copies of the item this is, counted from zero; null for a group gift.</param>
+/// <param name="Share">What I put into the group gift, when I set one.</param>
 /// <param name="RemovedByOwner">On a write-in, whether its writer removed it.</param>
 /// <param name="WriteIn">Whether a gift-giver wrote in the item rather than the owner adding it.</param>
 /// <param name="WriterName">Who wrote in the item, or null on the owner's items or when the member has Surprise me on.</param>
@@ -165,6 +174,7 @@ public sealed record MyPurchase(
 	int OtherCount,
 	string? BuyingNote,
 	int? Copy,
+	decimal? Share,
 	bool WriteIn = false,
 	string? WriterName = null);
 

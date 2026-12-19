@@ -40,25 +40,33 @@ export function sortItems<T extends Sortable>(items: readonly T[], sort: Sort): 
   return compare ? [...items].sort(compare) : [...items];
 }
 
-type GroupSortable = Sortable & { quantity: number | string; copies: readonly unknown[]; removedByOwner: boolean };
+type GroupSortable = Sortable & Parameters<typeof isTaken>[0] & { id: string; removedByOwner: boolean };
 
-/**
- * How a gift-giver sees another member's wishlist: free and partly taken items, then taken items, then the items
- * the owner removed. The sort orders the items inside each group.
- */
-export function takenGroups<T extends GroupSortable>(items: readonly T[], sort: Sort) {
-  const sorted = sortItems(items, sort);
-  return {
-    free: sorted.filter(x => !x.removedByOwner && !isTaken(x)),
-    taken: sorted.filter(x => !x.removedByOwner && isTaken(x)),
-    removed: sorted.filter(x => x.removedByOwner),
-  };
+/** Where a gift-giver sees an item on another member's wishlist. */
+export type Group = 'available' | 'taken' | 'removed';
+
+export function groupOf(item: GroupSortable): Group {
+  return item.removedByOwner ? 'removed' : isTaken(item) ? 'taken' : 'available';
 }
 
-/** Someone else's wishlist in two sections, the owner's items and then the write-ins, each grouped and sorted on its own. */
-export function giftSections<T extends GroupSortable>(
-  list: { items: readonly T[]; writeIns: readonly T[] },
+/**
+ * How a gift-giver sees another member's wishlist: available and partly taken items, then taken items, then the items
+ * the owner removed. The sort orders the items inside each group. `kept` holds the items the gift-giver acted on
+ * during this visit, each in the group it had then, so their cards keep their place. `takenCount` counts the taken
+ * items outside `kept`, which a fold hides.
+ */
+export function takenGroups<T extends GroupSortable>(
+  items: readonly T[],
   sort: Sort,
+  kept: ReadonlyMap<string, Group> = new Map(),
 ) {
-  return { items: takenGroups(list.items, sort), writeIns: takenGroups(list.writeIns, sort) };
+  const sorted = sortItems(items, sort);
+  const inGroup = (group: Group) => sorted.filter(x => (kept.get(x.id) ?? groupOf(x)) === group);
+  const taken = inGroup('taken');
+  return {
+    available: inGroup('available'),
+    taken,
+    removed: inGroup('removed'),
+    takenCount: taken.filter(x => !kept.has(x.id)).length,
+  };
 }

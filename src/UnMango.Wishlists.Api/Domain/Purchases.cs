@@ -41,15 +41,25 @@ public sealed record WriteInAdded(
 	decimal? Price,
 	string? Notes,
 	int Quantity,
-	bool GoodForGroupGift)
+	bool GoodForGroupGift,
+	bool OpenEnded)
 {
-	public WishlistItem ToItem() => WishlistItem.From(new ItemAdded(ItemId, Name, Link, Price, Notes, false, null, Quantity, GoodForGroupGift));
+	public WishlistItem ToItem() =>
+		WishlistItem.From(new ItemAdded(ItemId, Name, Link, Price, Notes, false, null, Quantity, GoodForGroupGift, OpenEnded));
 }
 
 /// <summary>The writer changed their write-in.</summary>
-public sealed record WriteInEdited(Guid ItemId, string Name, string? Link, decimal? Price, string? Notes, int Quantity, bool GoodForGroupGift)
+public sealed record WriteInEdited(
+	Guid ItemId,
+	string Name,
+	string? Link,
+	decimal? Price,
+	string? Notes,
+	int Quantity,
+	bool GoodForGroupGift,
+	bool OpenEnded)
 {
-	public ItemEdited ToItemEdited() => new(ItemId, Name, Link, Price, Notes, false, Quantity, GoodForGroupGift);
+	public ItemEdited ToItemEdited() => new(ItemId, Name, Link, Price, Notes, false, Quantity, GoodForGroupGift, OpenEnded);
 }
 
 /// <summary>The writer removed their write-in. Gift-givers holding a copy still see it.</summary>
@@ -102,8 +112,11 @@ public sealed record PurchasesView(Guid Id, Guid WishlistId, IReadOnlyList<Taken
 
 	public IEnumerable<TakenCopy> CopiesOf(Guid itemId) => Copies.Where(x => x.ItemId == itemId);
 
-	/// <summary>Whether the item has a copy nobody took yet.</summary>
-	public bool HasFreeCopy(WishlistItem item) => CopiesOf(item.Id).Count() < item.Quantity;
+	/// <summary>Whether the item has a copy nobody took yet. An open-ended item always has one.</summary>
+	public bool HasFreeCopy(WishlistItem item) => item.OpenEnded || CopiesOf(item.Id).Count() < item.Quantity;
+
+	/// <summary>How many copies of the item the member holds, alone or in group gifts.</summary>
+	public int CopiesHeldBy(Guid itemId, Guid memberId) => CopiesOf(itemId).Count(x => x.MemberIds.Contains(memberId));
 
 	public bool HoldsSolo(Guid itemId, Guid memberId) => CopiesOf(itemId).Any(x => x.IsSoloOf(memberId));
 

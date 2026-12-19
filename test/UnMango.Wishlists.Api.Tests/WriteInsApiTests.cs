@@ -98,6 +98,22 @@ public sealed class WriteInsApiTests(AppFixture app)
 	}
 
 	[Fact]
+	public async Task An_open_ended_write_in_takes_any_number_of_copies_until_its_writer_turns_that_off() {
+		var setup = await HouseholdAsync();
+		var itemId = await WriteInAsync(setup, setup.Bob.Client, Puzzle(gettingIt: true) with { OpenEnded = true, Quantity = null });
+
+		Assert.Equal(HttpStatusCode.NoContent, (await setup.Cy.Client.PutAsync($"{setup.Item(itemId)}/bought", null, Ct)).StatusCode);
+		var writeIn = Assert.Single((await SeenByAsync(setup, setup.Dee.Client)).WriteIns);
+		Assert.True(writeIn.OpenEnded);
+		Assert.Equal(2, writeIn.Copies.Count);
+
+		await setup.Bob.Client.PutAsJsonAsync($"{setup.WriteIns}/{itemId}", Puzzle() with { OpenEnded = false, Quantity = null }, Ct);
+		writeIn = Assert.Single((await SeenByAsync(setup, setup.Dee.Client)).WriteIns);
+		Assert.Equal((false, 2), (writeIn.OpenEnded, writeIn.Quantity));
+		Assert.Equal(HttpStatusCode.Conflict, (await setup.Dee.Client.PutAsync($"{setup.Item(itemId)}/bought", null, Ct)).StatusCode);
+	}
+
+	[Fact]
 	public async Task The_owner_gets_no_trace_of_a_write_in() {
 		var setup = await HouseholdAsync();
 		var itemId = await WriteInAsync(setup, setup.Bob.Client, Puzzle(gettingIt: true));

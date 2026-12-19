@@ -15,6 +15,7 @@ function item(id: string, overrides: Partial<GiftItem> = {}): GiftItem {
     quantity: 1,
     goodForGroupGift: true,
     copies: [],
+    openEnded: false,
     ...overrides,
   };
 }
