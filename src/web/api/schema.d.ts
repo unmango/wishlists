@@ -1082,7 +1082,6 @@ export interface components {
             appearance: null | components["schemas"]["Appearance"];
             googleName: string;
             chosenName: null | string;
-            /** @default false */
             surpriseMe: boolean;
         };
         Member: {
@@ -1116,10 +1115,7 @@ export interface components {
             groupGiftId: null | string;
             others: string[];
             ownerWantsFewer: boolean;
-            /**
-             * Format: int32
-             * @default 0
-             */
+            /** Format: int32 */
             otherCount: number | string;
         };
         OwnItem: {

@@ -181,7 +181,7 @@ export function useSetDisplayName() {
   }, options);
 }
 
-/** Turns Surprise me on or off, then reloads every wishlist and my purchases so the names hide or come back. */
+/** Turns Surprise me on or off, then reloads every wishlist and my purchases so the screens hide the names or bring them back. */
 export function useSetSurpriseMe() {
   const mutate = useMutate();
   return useSWRMutation('set-surprise-me', async (_, { arg: on }: { arg: boolean }) => {

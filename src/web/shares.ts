@@ -19,7 +19,7 @@ export function shareTotal(copy: GiftCopy): number | undefined {
 /** A gift-giver's first name, or "Someone" when Surprise me hides who it is. */
 export const firstName = (name: string | null | undefined) => name?.split(' ')[0] || 'Someone';
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Who is in a group gift. With Surprise me on, the API hides the others, so the label counts them instead. */
 export function groupGiftLabel(copy: GiftCopy, meId: string) {

@@ -13,7 +13,7 @@ public sealed record Me(
 	Appearance? Appearance,
 	string GoogleName,
 	string? ChosenName,
-	bool SurpriseMe = false);
+	bool SurpriseMe);
 
 /// <summary>Turns Surprise me on or off for the signed-in member.</summary>
 public sealed record ChooseSurpriseMe(bool On);
@@ -127,7 +127,7 @@ public sealed record MyPurchase(
 	Guid? GroupGiftId,
 	IReadOnlyList<string> Others,
 	bool OwnerWantsFewer,
-	int OtherCount = 0);
+	int OtherCount);
 
 /// <summary>Where members check whether Wishlists is up. Both are null until the maintainer sets one up.</summary>
 /// <param name="Badge">The Gatus health badge for the Wishlists endpoint, a plain SVG image.</param>

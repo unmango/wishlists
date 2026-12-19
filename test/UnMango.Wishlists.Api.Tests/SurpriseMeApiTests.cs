@@ -116,8 +116,9 @@ public sealed class SurpriseMeApiTests(AppFixture app)
 		var (wishlistId, bobId, _, _, _, cy) = await MarkedAsync();
 		await ChooseAsync(cy, true);
 
-		await ChooseAsync(cy, false);
+		var response = await ChooseAsync(cy, false);
 
+		Assert.False((await response.Content.ReadFromJsonAsync<Me>(Ct))!.SurpriseMe);
 		var givers = (await WishlistSeenByAsync(cy, wishlistId)).Items.SelectMany(x => x.Copies).SelectMany(x => x.Givers).ToList();
 		Assert.All(givers, x => Assert.NotNull(x.Name));
 		Assert.Equal(2, givers.Count(x => x.Id == bobId));
