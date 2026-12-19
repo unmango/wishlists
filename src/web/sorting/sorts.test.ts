@@ -121,7 +121,11 @@ describe('takenGroups', () => {
 
   test('moves items other gift-givers take while the kept ones hold their place', () => {
     const now = [withCopies('A', 10, 1), withCopies('B', 10, 1), withCopies('C', 10)];
-    expect(groups(now, 'order', new Map([['B', 'available']]))).toEqual({ available: ['B', 'C'], taken: ['A'], removed: [] });
+    expect(groups(now, 'order', new Map([['B', 'available']]))).toEqual({
+      available: ['B', 'C'],
+      taken: ['A'],
+      removed: [],
+    });
   });
 
   test('shows the taken label only for a taken item nobody kept', () => {

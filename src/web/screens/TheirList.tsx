@@ -367,7 +367,14 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
         </div>
       )}
 
-      {data && <Items key={data.id} items={data.items} wishlistId={data.id} ownerName={ownerName} me={me} sort={sort} />}
+      {data && <Items
+        key={data.id}
+        items={data.items}
+        wishlistId={data.id}
+        ownerName={ownerName}
+        me={me}
+        sort={sort}
+      />}
     </Screen>
   );
 }
