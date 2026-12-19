@@ -16,7 +16,7 @@ import { copyState, type GroupGiftState, groupGiftState } from '../copies';
 import { formatPrice, linkHost, wishlistName } from '../format';
 import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useTakenFolded, useWishlist } from '../hooks';
 import { firstName, groupGiftLabel, shareSchema } from '../shares';
-import { type Sort, takenGroups } from '../sorting/sorts';
+import { type Group, groupOf, type Sort, takenGroups } from '../sorting/sorts';
 
 const outline =
   'h-11 flex-1 rounded-[10px] border-[1.5px] border-primary bg-card text-[15px] font-medium text-primary disabled:opacity-50 md:flex-auto md:px-3 md:whitespace-nowrap';
@@ -225,11 +225,17 @@ function CopyLine({ copy, item, copyNumber, me, label, canChipIn, busy, act }: C
   );
 }
 
-function ItemRow(
-  { item, wishlistId, ownerName, me }: { item: GiftItem; wishlistId: string; ownerName: string; me: Me },
-) {
+/** Actions that can move an item between groups, so the card keeps its place after one. */
+const moves: readonly GiftAction['kind'][] = ['mark', 'unmark', 'start', 'chipIn', 'leave'];
+
+type RowProps = { item: GiftItem; wishlistId: string; ownerName: string; me: Me; keep: (item: GiftItem) => void };
+
+function ItemRow({ item, wishlistId, ownerName, me, keep }: RowProps) {
   const action = useGiftAction(wishlistId, item.id);
-  const act = (arg: GiftAction) => void action.trigger(arg);
+  const act = (arg: GiftAction) => {
+    if (moves.includes(arg.kind)) keep(item);
+    void action.trigger(arg);
+  };
   const busy = action.isMutating;
   const readOnly = useReadOnly();
   const { quantity, free, progress, wantsFewer } = copyState(item, me.id);
@@ -326,19 +332,24 @@ function ItemRow(
 
 type ItemsProps = { items: GiftItem[]; wishlistId: string; ownerName: string; me: Me; sort: Sort };
 
-/** Lists available items first, then taken items under a header that folds them, then the items the owner removed. */
+/**
+ * Lists available items first, then taken items under a header that folds them, then the items the owner removed. A
+ * card I act on keeps its place, and stays visible in a folded group, until I leave the wishlist.
+ */
 function Items({ items, sort, ...props }: ItemsProps) {
-  const { available, taken, removed } = takenGroups(items, sort);
+  const [kept, setKept] = useState<ReadonlyMap<string, Group>>(new Map());
+  const { available, taken, removed, takenCount } = takenGroups(items, sort, kept);
   const [folded, setFolded] = useTakenFolded();
-  const row = (item: GiftItem) => <ItemRow key={item.id} item={item} {...props} />;
+  const keep = (item: GiftItem) => setKept(k => k.has(item.id) ? k : new Map(k).set(item.id, groupOf(item)));
+  const row = (item: GiftItem) => <ItemRow key={item.id} item={item} keep={keep} {...props} />;
 
   return (
     <ul className={`${cardGrid} pt-1`}>
       {available.map(row)}
-      {available.length === 0 && taken.length > 0 && folded && (
+      {available.length === 0 && takenCount > 0 && folded && (
         <li className='col-span-full mx-1 text-muted'>Everything’s been taken.</li>
       )}
-      {taken.length > 0 && (
+      {takenCount > 0 && (
         <li className='col-span-full mt-2'>
           <h2 className='m-0'>
             <button
@@ -348,12 +359,12 @@ function Items({ items, sort, ...props }: ItemsProps) {
               className='flex min-h-11 w-full items-center gap-2 px-1 text-[13px] font-bold tracking-wide text-muted uppercase'
             >
               <FontAwesomeIcon icon={folded ? faChevronRight : faChevronDown} aria-hidden='true' />
-              Already taken ({taken.length})
+              Already taken ({takenCount})
             </button>
           </h2>
         </li>
       )}
-      {!folded && taken.map(row)}
+      {taken.filter(x => !folded || kept.has(x.id)).map(row)}
       {removed.map(row)}
     </ul>
   );
@@ -393,7 +404,16 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
         </div>
       )}
 
-      {data && <Items items={data.items} wishlistId={data.id} ownerName={ownerName} me={me} sort={sort} />}
+      {data && (
+        <Items
+          key={data.id}
+          items={data.items}
+          wishlistId={data.id}
+          ownerName={ownerName}
+          me={me}
+          sort={sort}
+        />
+      )}
     </Screen>
   );
 }
