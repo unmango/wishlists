@@ -44,6 +44,14 @@ _Avoid_: settings, preferences, look
 One thing on a wishlist: a name, a quantity or the open-ended flag, and optionally a link, price, notes, a "really want" flag and a "good for a group gift" flag. An item with a link may also show a thumbnail.
 _Avoid_: gift, wish
 
+**Write-in**:
+An item a gift-giver adds to someone else's wishlist. Every member except the owner sees it, and it never appears in the saved copy. It sits apart from the owner's items, can't be "really want", and is taken the same way as any other item.
+_Avoid_: suggestion, surprise, extra
+
+**Writer**:
+The gift-giver who added a write-in. Only the writer edits or removes it.
+_Avoid_: author, suggester
+
 **Order**:
 The owner's arrangement of the items on their wishlist. Every member sees it by default. Only the owner changes it, and a new item starts at the top.
 _Avoid_: sort order, ranking, priority
