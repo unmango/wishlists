@@ -40,7 +40,7 @@ describe('copyState', () => {
     expect(copyState(item(3, [solo('bob')]), me).progress).toBe('1 of 3 taken');
   });
 
-  test('always counts a copy of an open-ended item as free, however many gift-givers took one', () => {
+  test('always keeps a copy of an open-ended item available, however many gift-givers took one', () => {
     const copies = Array.from({ length: 5 }, (_, i) => solo(`giver${i}`));
     expect(copyState(item(1, copies, true), me)).toMatchObject({ taken: 5, free: true });
     expect(copyState(item(1, [], true), me).free).toBe(true);

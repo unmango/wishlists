@@ -316,10 +316,9 @@ internal static partial class WishlistsApi
 				var quantity = req.Quantity ?? existing.Quantity;
 				if (openEnded) quantity = existing.Quantity;
 				else if (existing.OpenEnded) {
-					// Bring the quantity back at the copies taken, so no gift-giver's copy turns into an extra unless the owner asks for fewer.
+					// Without a quantity from the owner, bring it back at the copies taken, so no gift-giver's copy turns into an extra.
 					var purchases = await session.LoadAsync<PurchasesView>(current.PurchasesId, cancellationToken);
-					var taken = Math.Max(purchases?.CopiesOf(itemId).Count() ?? 0, 1);
-					quantity = req.Quantity is { } fewer && fewer < taken ? fewer : taken;
+					quantity = req.Quantity ?? Math.Clamp(purchases?.CopiesOf(itemId).Count() ?? 0, 1, MaxQuantity);
 				}
 
 				var edited = new ItemEdited(
@@ -425,7 +424,7 @@ internal static partial class WishlistsApi
 					if (note is null) return [marked];
 					// The new copy comes after the member's other copies of the item.
 					return [marked, new BuyingNoteSet(itemId, memberId, null, purchases.SolosOf(itemId, memberId).Count(), note)];
-				}, refuse: (purchases, memberId) => CopyCap(purchases, itemId, memberId)));
+				}, refuse: (purchases, memberId) => RefusePastCopyCap(purchases, itemId, memberId)));
 
 			item.MapPut("/bought/buying-note", (
 				ClaimsPrincipal user,
@@ -473,7 +472,7 @@ internal static partial class WishlistsApi
 				return note is null
 					? [..unmarked, started]
 					: [..unmarked, started, new BuyingNoteSet(itemId, memberId, started.GroupGiftId, 0, note)];
-			}, refuse: (purchases, memberId) => req.FromMine ? null : CopyCap(purchases, itemId, memberId)));
+			}, refuse: (purchases, memberId) => req.FromMine ? null : RefusePastCopyCap(purchases, itemId, memberId)));
 
 			item.MapPut("/group-gifts/{groupGiftId:guid}", (
 				ClaimsPrincipal user,
@@ -488,7 +487,7 @@ internal static partial class WishlistsApi
 				: [new ChippedIn(groupGiftId, memberId)],
 				refuse: (purchases, memberId) => purchases.GroupGift(groupGiftId)?.MemberIds.Contains(memberId) == true
 					? null
-					: CopyCap(purchases, itemId, memberId)));
+					: RefusePastCopyCap(purchases, itemId, memberId)));
 
 			item.MapDelete("/group-gifts/{groupGiftId:guid}", (
 				ClaimsPrincipal user,
@@ -629,7 +628,7 @@ internal static partial class WishlistsApi
 		new(x.Id, x.Name, x.Link, x.Price, x.Notes, x.ReallyWant, ThumbnailPath.For(x), x.Quantity, x.GoodForGroupGift, x.OpenEnded);
 
 	/// <summary>Refuses a gift-giver another copy of an item once they hold as many as any quantity allows, so a stuck finger can't flood an open-ended item.</summary>
-	private static string? CopyCap(PurchasesView purchases, Guid itemId, Guid memberId) =>
+	private static string? RefusePastCopyCap(PurchasesView purchases, Guid itemId, Guid memberId) =>
 		purchases.CopiesHeldBy(itemId, memberId) >= MaxQuantity ? $"You can give at most {MaxQuantity} of one item." : null;
 
 	/// <summary>

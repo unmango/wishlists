@@ -79,7 +79,7 @@ public sealed class OpenEndedApiTests(AppFixture app)
 		var setup = await OwnerAddsAsync(GiftCard());
 		var (_, bob) = await app.JoinAsync("Bob");
 		var (_, cy) = await app.JoinAsync("Cy");
-		await cy.PostAsJsonAsync(setup.GroupGifts, new StartGroupGift(), Ct);
+		Assert.Equal(HttpStatusCode.NoContent, (await cy.PostAsJsonAsync(setup.GroupGifts, new StartGroupGift(), Ct)).StatusCode);
 		var groupGiftId = (await SeenByAsync(bob, setup)).Copies.Single().GroupGiftId;
 		await MarkAsync(bob, setup, times: 98);
 		Assert.Equal(HttpStatusCode.NoContent, (await bob.PutAsync($"{setup.GroupGifts}/{groupGiftId}", null, Ct)).StatusCode);
@@ -123,13 +123,24 @@ public sealed class OpenEndedApiTests(AppFixture app)
 	public async Task Turning_open_ended_off_before_anyone_takes_a_copy_brings_back_one() {
 		var setup = await OwnerAddsAsync(GiftCard(quantity: 5));
 
-		var item = await EditAsync(setup, GiftCard(quantity: 5, openEnded: false));
+		var item = await EditAsync(setup, GiftCard(quantity: null, openEnded: false));
 
 		Assert.Equal(1, item.Quantity);
 	}
 
 	[Fact]
-	public async Task Making_a_taken_item_open_ended_keeps_its_copies_and_frees_another() {
+	public async Task Turning_open_ended_off_with_a_higher_quantity_keeps_the_owners_quantity() {
+		var setup = await OwnerAddsAsync(GiftCard());
+		var (_, bob) = await app.JoinAsync("Bob");
+		await MarkAsync(bob, setup, times: 2);
+
+		var item = await EditAsync(setup, GiftCard(quantity: 5, openEnded: false));
+
+		Assert.Equal(5, item.Quantity);
+	}
+
+	[Fact]
+	public async Task Making_a_taken_item_open_ended_keeps_its_copies_and_makes_another_available() {
 		var setup = await OwnerAddsAsync(GiftCard(quantity: 1, openEnded: false));
 		var (bobId, bob) = await app.JoinAsync("Bob");
 		var (_, cy) = await app.JoinAsync("Cy");

@@ -92,7 +92,7 @@ describe('takenGroups', () => {
     expect(groups(tied, 'priceLow')).toEqual({ free: ['B', 'D'], taken: ['A', 'C'], removed: [] });
   });
 
-  test('keeps an open-ended item among the free ones, however many gift-givers took one', () => {
+  test('keeps an open-ended item among the available ones, however many gift-givers took one', () => {
     expect(groups([withCopies('A', 10, 1), { ...withCopies('B', 10, 5), openEnded: true }], 'order'))
       .toEqual({ free: ['B'], taken: ['A'], removed: [] });
   });
