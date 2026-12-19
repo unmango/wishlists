@@ -1,4 +1,10 @@
-import { faCheck, faChevronLeft, faPeopleGroup } from '@fortawesome/free-solid-svg-icons';
+import {
+  faCheck,
+  faChevronDown,
+  faChevronLeft,
+  faChevronRight,
+  faPeopleGroup,
+} from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type FormEvent, useState } from 'react';
 import type { GiftCopy, GiftItem, Me } from '../api';
@@ -8,7 +14,7 @@ import { SortMenu } from '../components/SortMenu';
 import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
 import { copyState } from '../copies';
 import { formatPrice, linkHost, wishlistName } from '../format';
-import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
+import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useTakenFolded, useWishlist } from '../hooks';
 import { firstName, groupGiftLabel, shareSchema, shareTotal } from '../shares';
 import { type Sort, takenGroups } from '../sorting/sorts';
 
@@ -303,20 +309,34 @@ function ItemRow(
 
 type ItemsProps = { items: GiftItem[]; wishlistId: string; ownerName: string; me: Me; sort: Sort };
 
-/** Lists free items first, then taken items under a label, then the items the owner removed. */
+/** Lists available items first, then taken items under a header that folds them, then the items the owner removed. */
 function Items({ items, sort, ...props }: ItemsProps) {
   const { free, taken, removed } = takenGroups(items, sort);
+  const [folded, setFolded] = useTakenFolded();
   const row = (item: GiftItem) => <ItemRow key={item.id} item={item} {...props} />;
 
   return (
     <ul className={`${cardGrid} pt-1`}>
       {free.map(row)}
+      {free.length === 0 && taken.length > 0 && folded && (
+        <li className='col-span-full mx-1 text-muted'>Everything’s been taken.</li>
+      )}
       {taken.length > 0 && (
-        <li className='col-span-full mx-1 mt-2'>
-          <h2 className='m-0 text-[13px] font-bold tracking-wide text-muted uppercase'>Already taken</h2>
+        <li className='col-span-full mt-2'>
+          <h2 className='m-0'>
+            <button
+              type='button'
+              aria-expanded={!folded}
+              onClick={() => setFolded(!folded)}
+              className='flex min-h-11 w-full items-center gap-2 px-1 text-[13px] font-bold tracking-wide text-muted uppercase'
+            >
+              <FontAwesomeIcon icon={folded ? faChevronRight : faChevronDown} aria-hidden='true' />
+              Already taken ({taken.length})
+            </button>
+          </h2>
         </li>
       )}
-      {taken.map(row)}
+      {!folded && taken.map(row)}
       {removed.map(row)}
     </ul>
   );
