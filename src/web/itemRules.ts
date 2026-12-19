@@ -1,5 +1,5 @@
-/** The limits on an item's fields. The API checks the same ones. */
-export const itemLimits = { name: 200, link: 2000, notes: 2000, quantity: 99 } as const;
+/** The limits on an item's fields, and on a gift-giver's buying note. The API checks the same ones. */
+export const itemLimits = { name: 200, link: 2000, notes: 2000, quantity: 99, buyingNote: 200 } as const;
 
 export function isWebLink(value: string): boolean {
   try {

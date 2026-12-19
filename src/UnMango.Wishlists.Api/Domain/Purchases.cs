@@ -23,9 +23,22 @@ public sealed record LeftGroupGift(Guid GroupGiftId, Guid MemberId);
 /// <summary>A gift-giver in a group gift set what they put in, or cleared their share with a null <paramref name="Share" />.</summary>
 public sealed record ShareSet(Guid GroupGiftId, Guid MemberId, decimal? Share);
 
+/// <summary>
+/// A gift-giver set what they're getting on a copy they took, or cleared it with a null <paramref name="Note" />.
+/// A group gift's copy has a <paramref name="GroupGiftId" />. Otherwise <paramref name="Copy" /> counts the member's own
+/// copies of the item from zero, in the order they took them.
+/// </summary>
+public sealed record BuyingNoteSet(Guid ItemId, Guid MemberId, Guid? GroupGiftId, int Copy, string? Note);
+
 /// <summary>One taken copy of an item: one gift-giver's, or a group gift's when it has a <paramref name="GroupGiftId" />.</summary>
 /// <param name="Shares">Each gift-giver's share in a group gift, for those who set one.</param>
-public sealed record TakenCopy(Guid ItemId, Guid? GroupGiftId, IReadOnlyList<Guid> MemberIds, IReadOnlyDictionary<Guid, decimal>? Shares = null)
+/// <param name="BuyingNote">What the gift-givers on this copy are getting. Never shown to the owner.</param>
+public sealed record TakenCopy(
+	Guid ItemId,
+	Guid? GroupGiftId,
+	IReadOnlyList<Guid> MemberIds,
+	IReadOnlyDictionary<Guid, decimal>? Shares = null,
+	string? BuyingNote = null)
 {
 	public bool IsSoloOf(Guid memberId) => GroupGiftId is null && MemberIds.Contains(memberId);
 
@@ -53,6 +66,14 @@ public sealed record PurchasesView(Guid Id, Guid WishlistId, IReadOnlyList<Taken
 
 	public TakenCopy? GroupGift(Guid groupGiftId) => Copies.FirstOrDefault(x => x.GroupGiftId == groupGiftId);
 
+	/// <summary>The member's own copies of the item, in the order they took them.</summary>
+	public IEnumerable<TakenCopy> SolosOf(Guid itemId, Guid memberId) => CopiesOf(itemId).Where(x => x.IsSoloOf(memberId));
+
+	/// <summary>The copy a buying note names, or null when that copy is gone.</summary>
+	public TakenCopy? NotedCopy(Guid itemId, Guid memberId, Guid? groupGiftId, int copy) =>
+		groupGiftId is { } id ? GroupGift(id) is { } gift && gift.ItemId == itemId ? gift : null
+		: SolosOf(itemId, memberId).ElementAtOrDefault(copy);
+
 	public static PurchasesView Create(PurchasesOpened e) => new(e.PurchasesId, e.WishlistId, []);
 
 	public PurchasesView Apply(ItemMarkedBought e) => this with { Copies = [..Copies, new(e.ItemId, null, [e.BuyerId])] };
@@ -75,6 +96,9 @@ public sealed record PurchasesView(Guid Id, Guid WishlistId, IReadOnlyList<Taken
 
 	public PurchasesView Apply(ShareSet e) =>
 		GroupGift(e.GroupGiftId) is { } gift ? Replace(gift, gift.WithShare(e.MemberId, e.Share)) : this;
+
+	public PurchasesView Apply(BuyingNoteSet e) =>
+		NotedCopy(e.ItemId, e.MemberId, e.GroupGiftId, e.Copy) is { } copy ? Replace(copy, copy with { BuyingNote = e.Note }) : this;
 
 	private PurchasesView Replace(TakenCopy copy, TakenCopy replacement) =>
 		this with { Copies = Copies.Select(x => ReferenceEquals(x, copy) ? replacement : x).ToList() };

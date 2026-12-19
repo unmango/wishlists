@@ -722,7 +722,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["MarkBought"];
+                };
+            };
             responses: {
                 /** @description No Content */
                 204: {
@@ -769,6 +773,101 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishlists/{id}/items/{itemId}/bought/buying-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBuyingNote"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishlists/{id}/items/{itemId}/group-gifts/{groupGiftId}/buying-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                    groupGiftId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBuyingNote"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -959,6 +1058,7 @@ export interface components {
             /** Format: uuid */
             groupGiftId: null | string;
             givers: components["schemas"]["Giver"][];
+            buyingNote?: null | string;
         };
         GiftItem: {
             /** Format: uuid */
@@ -1022,6 +1122,9 @@ export interface components {
             quantity?: null | number | string;
             goodForGroupGift?: null | boolean;
         };
+        MarkBought: {
+            buyingNote?: null | string;
+        };
         Me: {
             /** Format: uuid */
             id: string;
@@ -1065,6 +1168,9 @@ export interface components {
             groupGiftId: null | string;
             others: string[];
             ownerWantsFewer: boolean;
+            buyingNote: null | string;
+            /** Format: int32 */
+            copy: null | number | string;
         };
         OwnItem: {
             /** Format: uuid */
@@ -1091,6 +1197,14 @@ export interface components {
         };
         ReorderRequest: {
             itemIds: string[];
+        };
+        SetBuyingNote: {
+            note: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            copy: number | string;
         };
         SetShare: {
             /** Format: double */

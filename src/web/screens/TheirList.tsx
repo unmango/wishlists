@@ -2,6 +2,8 @@ import { faCheck, faChevronLeft, faPeopleGroup } from '@fortawesome/free-solid-s
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type FormEvent, useState } from 'react';
 import type { GiftCopy, GiftItem, Me } from '../api';
+import { soloCopyNumber } from '../buyingNotes';
+import { BuyingNote } from '../components/BuyingNote';
 import { SortMenu } from '../components/SortMenu';
 import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
 import { copyState } from '../copies';
@@ -98,6 +100,8 @@ function Shares({ copy, groupGiftId, total, me, busy, act }: SharesProps) {
 
 type CopyProps = {
   copy: GiftCopy;
+  /** Which of my own copies of the item this is, for a copy I took alone. */
+  copyNumber: number;
   me: Me;
   label: string;
   canChipIn: boolean;
@@ -106,9 +110,17 @@ type CopyProps = {
 };
 
 /** One taken copy: who holds it, and what I can do with it. */
-function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
+function CopyLine({ copy, copyNumber, me, label, canChipIn, busy, act }: CopyProps) {
   const mine = copy.givers.some(g => g.id === me.id);
   const names = copy.givers.map(g => (g.id === me.id ? 'you' : firstName(g.name))).join(', ');
+  const note = (
+    <BuyingNote
+      note={copy.buyingNote}
+      editable={mine}
+      busy={busy}
+      save={next => act({ kind: 'note', note: next, groupGiftId: copy.groupGiftId ?? null, copy: copyNumber })}
+    />
+  );
 
   if (copy.groupGiftId) {
     const groupGiftId = copy.groupGiftId;
@@ -145,6 +157,7 @@ function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
             </button>
           )}
         </div>
+        {note}
         {(mine || total !== undefined) && (
           <Shares copy={copy} groupGiftId={groupGiftId} total={total} me={me} busy={busy} act={act} />
         )}
@@ -152,27 +165,37 @@ function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
     );
   }
 
-  if (!mine) return <li className='text-sm text-muted'>{firstName(copy.givers[0]?.name ?? '')} is getting {label}</li>;
+  if (!mine) {
+    return (
+      <li className='flex flex-col gap-1 text-sm text-muted'>
+        {firstName(copy.givers[0]?.name ?? '')} is getting {label}
+        {note}
+      </li>
+    );
+  }
 
   return (
-    <li className='flex items-center gap-2 md:flex-wrap'>
-      <div className='flex flex-1 items-center gap-1.5 text-sm font-medium text-primary md:basis-full'>
-        <FontAwesomeIcon icon={faCheck} aria-hidden='true' />
-        You’re getting {label}
-      </div>
-      {canChipIn && (
-        <button
-          type='button'
-          disabled={busy}
-          onClick={() => act({ kind: 'start', fromMine: true })}
-          className={chip}
-        >
-          Open it to others
+    <li className='flex flex-col gap-1.5'>
+      <div className='flex items-center gap-2 md:flex-wrap'>
+        <div className='flex flex-1 items-center gap-1.5 text-sm font-medium text-primary md:basis-full'>
+          <FontAwesomeIcon icon={faCheck} aria-hidden='true' />
+          You’re getting {label}
+        </div>
+        {canChipIn && (
+          <button
+            type='button'
+            disabled={busy}
+            onClick={() => act({ kind: 'start', fromMine: true })}
+            className={chip}
+          >
+            Open it to others
+          </button>
+        )}
+        <button type='button' disabled={busy} onClick={() => act({ kind: 'unmark' })} className={chip}>
+          Undo
         </button>
-      )}
-      <button type='button' disabled={busy} onClick={() => act({ kind: 'unmark' })} className={chip}>
-        Undo
-      </button>
+      </div>
+      {note}
     </li>
   );
 }
@@ -231,6 +254,7 @@ function ItemRow(
               <CopyLine
                 key={copy.groupGiftId ?? i}
                 copy={copy}
+                copyNumber={soloCopyNumber(item.copies, i, me.id)}
                 me={me}
                 label={quantity > 1 ? 'one' : 'this'}
                 canChipIn={!item.removedByOwner}

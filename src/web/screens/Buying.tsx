@@ -1,7 +1,8 @@
 import type { MyPurchase } from '../api';
+import { BuyingNote } from '../components/BuyingNote';
 import { Card, ErrorMessage, Loading, PageHeader, Screen, Thumbnail } from '../components/ui';
 import { formatPrice, linkHost, toNumber } from '../format';
-import { href, useMyPurchases, useReadOnly } from '../hooks';
+import { href, useGiftAction, useMyPurchases, useReadOnly } from '../hooks';
 
 function groupByOwner(purchases: MyPurchase[]) {
   const groups = new Map<string, { ownerName: string; wishlistId: string; items: MyPurchase[] }>();
@@ -19,6 +20,58 @@ function note(item: MyPurchase, ownerName: string) {
   if (item.removedByOwner) return `${owner} removed this from their list`;
   if (item.ownerWantsFewer) return `${owner} now wants fewer of these`;
   return undefined;
+}
+
+/** One copy I took, with its buying note under it. */
+function PurchaseRow({ item, ownerName }: { item: MyPurchase; ownerName: string }) {
+  const action = useGiftAction(item.wishlistId, item.itemId);
+  return (
+    <li className='flex flex-col'>
+      <a
+        href={href({ name: 'list', id: item.wishlistId })}
+        className='flex min-h-14 items-center gap-2.5 px-4 py-3 text-ink'
+      >
+        <Thumbnail src={item.thumbnail} />
+        <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
+          <span
+            className={`text-base font-medium break-words ${item.removedByOwner ? 'line-through' : ''}`}
+          >
+            {item.name}
+          </span>
+          <span className={`text-[13px] ${note(item, ownerName) ? 'text-accent' : 'text-muted'}`}>
+            {note(item, ownerName) ?? linkHost(item.link) ?? 'No link'}
+          </span>
+          {item.groupGiftId && (
+            <span className='text-[13px] text-soft'>
+              {item.others.length > 0
+                ? `Group gift with ${item.others.map(x => x.split(' ')[0]).join(', ')}`
+                : 'Group gift, nobody else in it yet'}
+            </span>
+          )}
+        </div>
+        <span className='text-[15px] font-bold'>{formatPrice(item.price)}</span>
+      </a>
+      <div className='px-4 pb-3'>
+        <BuyingNote
+          note={item.buyingNote}
+          editable
+          busy={action.isMutating}
+          save={buyingNote =>
+            void action.trigger({
+              kind: 'note',
+              note: buyingNote,
+              groupGiftId: item.groupGiftId ?? null,
+              copy: Number(item.copy ?? 0),
+            })}
+        />
+        {action.error && (
+          <p role='alert' className='m-0 text-sm text-danger'>
+            {action.error instanceof Error ? action.error.message : 'That didn’t work. Try again.'}
+          </p>
+        )}
+      </div>
+    </li>
+  );
 }
 
 export function Buying() {
@@ -52,32 +105,11 @@ export function Buying() {
               <Card>
                 <ul className='divide-y divide-line'>
                   {group.items.map((item, i) => (
-                    <li key={`${item.itemId}-${item.groupGiftId ?? i}`}>
-                      <a
-                        href={href({ name: 'list', id: item.wishlistId })}
-                        className='flex min-h-14 items-center gap-2.5 px-4 py-3 text-ink'
-                      >
-                        <Thumbnail src={item.thumbnail} />
-                        <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
-                          <span
-                            className={`text-base font-medium break-words ${item.removedByOwner ? 'line-through' : ''}`}
-                          >
-                            {item.name}
-                          </span>
-                          <span className={`text-[13px] ${note(item, group.ownerName) ? 'text-accent' : 'text-muted'}`}>
-                            {note(item, group.ownerName) ?? linkHost(item.link) ?? 'No link'}
-                          </span>
-                          {item.groupGiftId && (
-                            <span className='text-[13px] text-soft'>
-                              {item.others.length > 0
-                                ? `Group gift with ${item.others.map(x => x.split(' ')[0]).join(', ')}`
-                                : 'Group gift, nobody else in it yet'}
-                            </span>
-                          )}
-                        </div>
-                        <span className='text-[15px] font-bold'>{formatPrice(item.price)}</span>
-                      </a>
-                    </li>
+                    <PurchaseRow
+                      key={`${item.itemId}-${item.groupGiftId ?? i}`}
+                      item={item}
+                      ownerName={group.ownerName}
+                    />
                   ))}
                 </ul>
               </Card>

@@ -45,6 +45,13 @@ public sealed record ItemRequest(
 /// <summary>Takes a free copy for a group gift, or with <paramref name="FromMine" /> opens a copy I marked bought to others.</summary>
 public sealed record StartGroupGift(bool FromMine = false);
 
+/// <summary>Marks a copy bought, optionally saying what I'm getting.</summary>
+public sealed record MarkBought(string? BuyingNote = null);
+
+/// <summary>What the gift-givers on a copy are getting, or null or blank to clear it.</summary>
+/// <param name="Copy">Which of my own copies of the item, counted from zero. Group gifts ignore it.</param>
+public sealed record SetBuyingNote(string? Note, int Copy = 0);
+
 /// <summary>What I put into a group gift, or null to clear my share.</summary>
 public sealed record SetShare(decimal? Share);
 
@@ -91,7 +98,8 @@ public sealed record GiftItem(
 	IReadOnlyList<GiftCopy> Copies);
 
 /// <summary>A taken copy: one gift-giver's, or a group gift's when it has a <paramref name="GroupGiftId" />.</summary>
-public sealed record GiftCopy(Guid? GroupGiftId, IReadOnlyList<Giver> Givers);
+/// <param name="BuyingNote">What the gift-givers on this copy are getting, when they said.</param>
+public sealed record GiftCopy(Guid? GroupGiftId, IReadOnlyList<Giver> Givers, string? BuyingNote = null);
 
 /// <param name="Share">What this gift-giver put into a group gift, when they set one.</param>
 public sealed record Giver(Guid Id, string Name, decimal? Share = null);
@@ -107,6 +115,7 @@ public sealed record GiftWishlist(
 /// <summary>A copy the signed-in member took on someone else's list, alone or in a group gift.</summary>
 /// <param name="Others">Everyone else in the group gift.</param>
 /// <param name="OwnerWantsFewer">The owner lowered the quantity below the copies gift-givers took.</param>
+/// <param name="Copy">Which of my own copies of the item this is, counted from zero; null for a group gift.</param>
 public sealed record MyPurchase(
 	Guid WishlistId,
 	Guid OwnerId,
@@ -119,7 +128,9 @@ public sealed record MyPurchase(
 	string? Thumbnail,
 	Guid? GroupGiftId,
 	IReadOnlyList<string> Others,
-	bool OwnerWantsFewer);
+	bool OwnerWantsFewer,
+	string? BuyingNote,
+	int? Copy);
 
 /// <summary>Where members check whether Wishlists is up. Both are null until the maintainer sets one up.</summary>
 /// <param name="Badge">The Gatus health badge for the Wishlists endpoint, a plain SVG image.</param>

@@ -104,9 +104,13 @@ export type GiftAction =
   | { kind: 'mark' | 'unmark' }
   | { kind: 'start'; fromMine: boolean }
   | { kind: 'chipIn' | 'leave'; groupGiftId: string }
-  | { kind: 'share'; groupGiftId: string; share: number | null };
+  | { kind: 'share'; groupGiftId: string; share: number | null }
+  | { kind: 'note'; note: string | null; groupGiftId: string | null; copy: number };
 
-/** Marks a copy bought, unmarks it, starts or opens a group gift, chips in on one, leaves one or sets my share in one. */
+/**
+ * Marks a copy bought, unmarks it, starts or opens a group gift, chips in on one, leaves one, sets my share in one,
+ * or sets the buying note on a copy I'm on.
+ */
 export function useGiftAction(wishlistId: string, itemId: string) {
   const refresh = useRefreshMarks(wishlistId);
   return useSWRMutation(['gift-action', itemId], async (_, { arg }: { arg: GiftAction }) => {
@@ -138,6 +142,19 @@ export function useGiftAction(wishlistId: string, itemId: string) {
             params: { path: { ...path, groupGiftId: arg.groupGiftId } },
             body: { share: arg.share },
           });
+          break;
+        case 'note':
+          if (arg.groupGiftId) {
+            await client.PUT('/api/wishlists/{id}/items/{itemId}/group-gifts/{groupGiftId}/buying-note', {
+              params: { path: { ...path, groupGiftId: arg.groupGiftId } },
+              body: { note: arg.note, copy: 0 },
+            });
+          } else {
+            await client.PUT('/api/wishlists/{id}/items/{itemId}/bought/buying-note', {
+              params: { path },
+              body: { note: arg.note, copy: arg.copy },
+            });
+          }
       }
     } finally {
       // Refresh even on a conflict, so the list shows who took the copy first.

@@ -25,19 +25,28 @@ const theirList: GiftWishlist = {
   ownerId: 'bob',
   ownerName: 'Bob Example',
   items: [
-    item('bought', { copies: [{ groupGiftId: null, givers: [{ id: 'ada', name: 'Ada' }] }] }),
-    item('group', { copies: [{ groupGiftId: 'g', givers: [{ id: 'ada', name: 'Ada' }, { id: 'cy', name: 'Cy' }] }] }),
+    item('bought', {
+      copies: [{ groupGiftId: null, givers: [{ id: 'ada', name: 'Ada' }], buyingNote: 'The red one' }],
+    }),
+    item('group', {
+      copies: [{
+        groupGiftId: 'g',
+        givers: [{ id: 'ada', name: 'Ada' }, { id: 'cy', name: 'Cy' }],
+        buyingNote: 'Both',
+      }],
+    }),
     item('removed', { removedByOwner: true, copies: [{ groupGiftId: null, givers: [{ id: 'ada', name: 'Ada' }] }] }),
     item('free'),
   ],
 };
 
 describe('savedCopyOf', () => {
-  test('strips every bought mark and group gift, and the items the owner removed, from someone else’s wishlist', () => {
+  test('strips every bought mark, group gift and buying note, and the items the owner removed, from someone else’s wishlist', () => {
     const saved = savedCopyOf('/api/wishlists/0b6f7c1e-2a8e-4c1e-9d6a-1f2e3d4c5b6a', theirList) as GiftWishlist;
 
     expect(saved.items.map(x => [x.id, x.copies])).toEqual([['bought', []], ['group', []], ['free', []]]);
     expect(JSON.stringify(saved)).not.toContain('Ada');
+    expect(JSON.stringify(saved)).not.toContain('buyingNote');
   });
 
   test('keeps who’s signed in, the member list and my own wishlist as they are', () => {
