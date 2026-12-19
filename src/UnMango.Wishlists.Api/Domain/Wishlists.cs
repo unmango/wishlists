@@ -63,6 +63,21 @@ public sealed record WishlistItem(
 		Quantity = e.Quantity,
 		GoodForGroupGift = e.GoodForGroupGift,
 	};
+
+	public WishlistItem Apply(ItemEdited e) => this with {
+		Name = e.Name,
+		Link = e.Link,
+		Price = e.Price,
+		Notes = e.Notes,
+		ReallyWant = e.ReallyWant,
+		Quantity = e.Quantity,
+		GoodForGroupGift = e.GoodForGroupGift,
+		// The thumbnail belongs to the link: a new or cleared link takes it away.
+		ThumbnailUrl = Link == e.Link ? ThumbnailUrl : null,
+	};
+
+	// A lookup the daemon finishes after an edit to the link holds a link the item no longer has.
+	public WishlistItem Apply(ItemThumbnailFound e) => Link == e.Link ? this with { ThumbnailUrl = e.ImageUrl } : this;
 }
 
 public sealed record WishlistView(
@@ -113,29 +128,12 @@ public sealed record WishlistView(
 		return this with { Items = Items.Select((x, i) => placed.GetValueOrDefault(i, x)).ToList() };
 	}
 
-	public WishlistView Apply(ItemEdited e) => this with {
-		Items = Items.Select(x => x.Id == e.ItemId
-				? x with {
-					Name = e.Name,
-					Link = e.Link,
-					Price = e.Price,
-					Notes = e.Notes,
-					ReallyWant = e.ReallyWant,
-					Quantity = e.Quantity,
-					GoodForGroupGift = e.GoodForGroupGift,
-					// The thumbnail belongs to the link: a new or cleared link takes it away.
-					ThumbnailUrl = x.Link == e.Link ? x.ThumbnailUrl : null,
-				}
-				: x)
-			.ToList(),
-	};
+	public WishlistView Apply(ItemEdited e) => Map(e.ItemId, x => x.Apply(e));
 
-	// A lookup the daemon finishes after an edit to the link holds a link the item no longer has.
-	public WishlistView Apply(ItemThumbnailFound e) => this with {
-		Items = Items.Select(x => x.Id == e.ItemId && x.Link == e.Link ? x with { ThumbnailUrl = e.ImageUrl } : x).ToList(),
-	};
+	public WishlistView Apply(ItemThumbnailFound e) => Map(e.ItemId, x => x.Apply(e));
 
-	public WishlistView Apply(ItemRemoved e) => this with {
-		Items = Items.Select(x => x.Id == e.ItemId ? x with { Removed = true } : x).ToList(),
-	};
+	public WishlistView Apply(ItemRemoved e) => Map(e.ItemId, x => x with { Removed = true });
+
+	private WishlistView Map(Guid itemId, Func<WishlistItem, WishlistItem> change) =>
+		this with { Items = Items.Select(x => x.Id == itemId ? change(x) : x).ToList() };
 }

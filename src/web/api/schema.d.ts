@@ -750,6 +750,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/wishlists/{id}/write-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WriteInRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishlists/{id}/write-ins/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WriteInRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/wishlists/{id}/items/{itemId}/bought": {
         parameters: {
             query?: never;
@@ -1126,6 +1246,7 @@ export interface components {
             quantity: number | string;
             goodForGroupGift: boolean;
             copies: components["schemas"]["GiftCopy"][];
+            writer?: null | components["schemas"]["Giver"];
         };
         GiftWishlist: {
             /** Format: uuid */
@@ -1135,6 +1256,7 @@ export interface components {
             ownerId: string;
             ownerName: string;
             items: components["schemas"]["GiftItem"][];
+            writeIns: components["schemas"]["GiftItem"][];
         };
         Giver: {
             /** Format: uuid */
@@ -1225,6 +1347,9 @@ export interface components {
             buyingNote: null | string;
             /** Format: int32 */
             copy: null | number | string;
+            /** @default false */
+            writeIn: boolean;
+            writerName?: null | string;
         };
         OwnItem: {
             /** Format: uuid */
@@ -1276,6 +1401,20 @@ export interface components {
         StatusPage: {
             url: null | string;
             badge: null | string;
+        };
+        WriteInRequest: {
+            name: string;
+            link: null | string;
+            /** Format: double */
+            price: null | number | string;
+            notes: null | string;
+            /** Format: int32 */
+            quantity?: null | number | string;
+            goodForGroupGift?: null | boolean;
+            /** @default false */
+            reallyWant: boolean;
+            /** @default false */
+            gettingIt: boolean;
         };
     };
     responses: never;

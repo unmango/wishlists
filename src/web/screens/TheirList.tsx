@@ -1,16 +1,17 @@
-import { faCheck, faChevronLeft, faPeopleGroup } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faChevronLeft, faPen, faPeopleGroup, faPlus } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type FormEvent, useState } from 'react';
-import type { GiftCopy, GiftItem, Me } from '../api';
+import type { GiftCopy, GiftItem, Me, OwnItem } from '../api';
 import { soloCopyNumber } from '../buyingNotes';
 import { BuyingNote } from '../components/BuyingNote';
+import { ItemSheet } from '../components/ItemSheet';
 import { SortMenu } from '../components/SortMenu';
 import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
 import { copyState } from '../copies';
 import { formatPrice, linkHost, wishlistName } from '../format';
 import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
 import { firstName, groupGiftLabel, shareSchema, shareTotal } from '../shares';
-import { type Sort, takenGroups } from '../sorting/sorts';
+import { giftSections, type takenGroups } from '../sorting/sorts';
 
 const outline =
   'h-11 flex-1 rounded-[10px] border-[1.5px] border-primary bg-card text-[15px] font-medium text-primary disabled:opacity-50 md:flex-auto md:px-3 md:whitespace-nowrap';
@@ -203,9 +204,16 @@ function CopyLine({ copy, copyNumber, me, label, canChipIn, busy, act }: CopyPro
   );
 }
 
-function ItemRow(
-  { item, wishlistId, ownerName, me }: { item: GiftItem; wishlistId: string; ownerName: string; me: Me },
-) {
+/** Who wrote in the item, as I see it: “you”, their first name, or “someone” when Surprise me hides them. */
+function writerName(item: GiftItem, me: Me) {
+  if (!item.writer) return undefined;
+  if (item.writer.id === me.id) return 'you';
+  return item.writer.id ? firstName(item.writer.name) : 'someone';
+}
+
+type RowProps = { item: GiftItem; wishlistId: string; ownerName: string; me: Me; edit: (item: GiftItem) => void };
+
+function ItemRow({ item, wishlistId, ownerName, me, edit }: RowProps) {
   const action = useGiftAction(wishlistId, item.id);
   const act = (arg: GiftAction) => void action.trigger(arg);
   const busy = action.isMutating;
@@ -214,6 +222,9 @@ function ItemRow(
   // The saved copy holds no marks, so it can't tell which copies are free.
   const open = free && !item.removedByOwner && !readOnly;
   const host = linkHost(item.link);
+  const writer = writerName(item, me);
+  // A write-in's writer removes it, not the owner.
+  const remover = writer ?? ownerName;
 
   return (
     <li>
@@ -229,7 +240,7 @@ function ItemRow(
               </span>
             </div>
             {item.removedByOwner
-              ? <div className='text-[13px] text-muted'>Removed by {ownerName}</div>
+              ? <div className='text-[13px] text-muted'>Removed by {remover}</div>
               : host
               ? (
                 <a
@@ -245,8 +256,11 @@ function ItemRow(
             {item.notes && <p className='m-0 text-[13px] whitespace-pre-line text-soft'>{item.notes}</p>}
             {quantity > 1 && <div className='text-[13px] font-medium text-soft'>{progress}</div>}
             {item.goodForGroupGift && !item.removedByOwner && (
-              <div className='text-[13px] text-soft'>{ownerName} welcomes a group gift for this</div>
+              <div className='text-[13px] text-soft'>
+                {writer ? 'Good for a group gift' : `${ownerName} welcomes a group gift for this`}
+              </div>
             )}
+            {writer && <div className='text-[13px] text-muted'>Written in by {writer}</div>}
           </div>
           <div className='text-[15px] font-bold'>{formatPrice(item.price)}</div>
         </div>
@@ -284,8 +298,22 @@ function ItemRow(
           </div>
         )}
 
+        {writer === 'you' && !item.removedByOwner && !readOnly && (
+          <button
+            type='button'
+            disabled={busy}
+            onClick={() => edit(item)}
+            className={`${chip} self-start md:order-1`}
+          >
+            <FontAwesomeIcon icon={faPen} className='mr-1.5' aria-hidden='true' />
+            Edit write-in
+          </button>
+        )}
+
         {item.removedByOwner && item.copies.some(c => c.givers.some(g => g.id === me.id)) && (
-          <p className='m-0 text-sm text-accent'>{ownerName} removed this from their list</p>
+          <p className='m-0 text-sm text-accent'>
+            {writer ? `Removed by ${remover}, but you still have it` : `${ownerName} removed this from their list`}
+          </p>
         )}
         {wantsFewer && !item.removedByOwner && (
           <p className='m-0 text-sm text-accent'>{ownerName} now wants fewer: {progress}</p>
@@ -301,11 +329,10 @@ function ItemRow(
   );
 }
 
-type ItemsProps = { items: GiftItem[]; wishlistId: string; ownerName: string; me: Me; sort: Sort };
+type ItemsProps = Omit<RowProps, 'item'> & { groups: ReturnType<typeof takenGroups<GiftItem>> };
 
-/** Lists free items first, then taken items under a label, then the items the owner removed. */
-function Items({ items, sort, ...props }: ItemsProps) {
-  const { free, taken, removed } = takenGroups(items, sort);
+/** Lists free items first, then taken items under a label, then the removed items. */
+function Items({ groups: { free, taken, removed }, ...props }: ItemsProps) {
   const row = (item: GiftItem) => <ItemRow key={item.id} item={item} {...props} />;
 
   return (
@@ -326,6 +353,11 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
   const { data, error, isLoading, mutate } = useWishlist(id);
   const ownerName = data?.ownerName.split(' ')[0] ?? '';
   const [sort, setSort] = useSort();
+  const readOnly = useReadOnly();
+  // The write-in to edit, or null to write in a new one. Undefined closes the sheet.
+  const [sheetItem, setSheetItem] = useState<OwnItem | null>();
+  const sections = data && giftSections(data, sort);
+  const props = data && { wishlistId: data.id, ownerName, me, edit: setSheetItem };
 
   return (
     <Screen>
@@ -350,13 +382,33 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
       {error && <ErrorMessage error={error} retry={() => void mutate()} />}
       {data && data.items.length === 0 && <p className='px-5 text-muted'>{ownerName} hasn’t added anything yet.</p>}
 
-      {data && data.items.length > 0 && (
+      {data && (data.items.length > 0 || data.writeIns.length > 0) && (
         <div className='px-3 pb-1'>
           <SortMenu sort={sort} onChange={setSort} ownerName={ownerName || 'Owner'} />
         </div>
       )}
 
-      {data && <Items items={data.items} wishlistId={data.id} ownerName={ownerName} me={me} sort={sort} />}
+      {sections && props && <Items groups={sections.items} {...props} />}
+
+      {sections && props && (
+        <section className='mt-5 flex flex-col gap-1.5'>
+          <div className='mx-5 flex items-center justify-between gap-2'>
+            <div>
+              <h2 className='m-0 font-display text-lg font-extrabold'>Write-ins</h2>
+              <p className='m-0 text-[13px] text-muted'>Gift ideas others added. {ownerName} never sees these.</p>
+            </div>
+            {!readOnly && (
+              <button type='button' onClick={() => setSheetItem(null)} className={`${chip} shrink-0`}>
+                <FontAwesomeIcon icon={faPlus} className='mr-1.5' aria-hidden='true' />
+                Write in
+              </button>
+            )}
+          </div>
+          <Items groups={sections.writeIns} {...props} />
+        </section>
+      )}
+
+      {data && <ItemSheet item={sheetItem} writeInOn={data.id} onClose={() => setSheetItem(undefined)} />}
     </Screen>
   );
 }

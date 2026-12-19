@@ -1,6 +1,13 @@
 import { useSWRConfig } from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { type Appearance, defaultClient as client, type ItemRequest, type OwnItem, useMutate } from '../api';
+import {
+  type Appearance,
+  defaultClient as client,
+  type ItemRequest,
+  type OwnItem,
+  useMutate,
+  type WriteInRequest,
+} from '../api';
 import { forgetAppearance, rememberAppearance } from '../appearance/applyAppearance';
 
 // The hook's `error` holds errors instead of trigger() throwing them.
@@ -95,6 +102,47 @@ export function useRenameWishlist() {
   const refresh = useRefreshMine();
   return useSWRMutation('rename-wishlist', async (_, { arg }: { arg: string | null }) => {
     await client.PUT('/api/wishlists/mine', { body: { name: arg } });
+    await refresh();
+  }, options);
+}
+
+/** Refreshes someone else's list after a change to a write-in, and again once the server has had time to find a new link's thumbnail. */
+function useRefreshWriteIns(wishlistId: string) {
+  const refresh = useRefreshMarks(wishlistId);
+  return async (link?: string | null) => {
+    await refresh();
+    if (link) setTimeout(() => void refresh(), thumbnailLookupMs);
+  };
+}
+
+/** Writes in an item on someone else's list. With `gettingIt`, also marks my copy bought. */
+export function useAddWriteIn(wishlistId: string) {
+  const refresh = useRefreshWriteIns(wishlistId);
+  return useSWRMutation(['add-write-in', wishlistId], async (_, { arg }: { arg: WriteInRequest }) => {
+    await client.POST('/api/wishlists/{id}/write-ins', { params: { path: { id: wishlistId } }, body: arg });
+    await refresh(arg.link);
+  }, options);
+}
+
+export function useEditWriteIn(wishlistId: string) {
+  const refresh = useRefreshWriteIns(wishlistId);
+  return useSWRMutation(
+    ['edit-write-in', wishlistId],
+    async (_, { arg }: { arg: { itemId: string; item: WriteInRequest } }) => {
+      await client.PUT('/api/wishlists/{id}/write-ins/{itemId}', {
+        params: { path: { id: wishlistId, itemId: arg.itemId } },
+        body: arg.item,
+      });
+      await refresh(arg.item.link);
+    },
+    options,
+  );
+}
+
+export function useRemoveWriteIn(wishlistId: string) {
+  const refresh = useRefreshWriteIns(wishlistId);
+  return useSWRMutation(['remove-write-in', wishlistId], async (_, { arg: itemId }: { arg: string }) => {
+    await client.DELETE('/api/wishlists/{id}/write-ins/{itemId}', { params: { path: { id: wishlistId, itemId } } });
     await refresh();
   }, options);
 }

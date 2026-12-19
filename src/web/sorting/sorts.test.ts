@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { type Sort, sortItems, sortLabel, takenGroups, toSort } from './sorts';
+import { giftSections, type Sort, sortItems, sortLabel, takenGroups, toSort } from './sorts';
 
 type Item = { name: string; reallyWant: boolean; price: number | string | null };
 const item = (name: string, reallyWant = false, price: number | string | null = null): Item => ({
@@ -99,6 +99,36 @@ describe('takenGroups', () => {
   test('puts removed items in their own group, taken or not', () => {
     expect(groups([withCopies('A', 10, 0, 1, true), withCopies('B', 10, 1)], 'order'))
       .toEqual({ free: [], taken: ['B'], removed: ['A'] });
+  });
+});
+
+describe('giftSections', () => {
+  type Copied = Item & { quantity: number; copies: unknown[]; removedByOwner: boolean };
+  const entry = (name: string, price: number, taken = 0, removedByOwner = false): Copied => ({
+    ...item(name, false, price),
+    quantity: 1,
+    copies: Array.from({ length: taken }, () => ({})),
+    removedByOwner,
+  });
+  const names = (group: Copied[]) => group.map(x => x.name);
+
+  test('sorts write-ins apart from the owner’s items and sinks taken write-ins inside their own section', () => {
+    const sections = giftSections({
+      items: [entry('Socks', 20), entry('Hat', 5, 1)],
+      // Newest first, as the API sends them.
+      writeIns: [entry('Kite', 40, 1), entry('Puzzle', 30), entry('Ball', 10), entry('Yo-yo', 1, 1, true)],
+    }, 'priceLow');
+
+    expect(names(sections.items.free)).toEqual(['Socks']);
+    expect(names(sections.items.taken)).toEqual(['Hat']);
+    expect(names(sections.writeIns.free)).toEqual(['Ball', 'Puzzle']);
+    expect(names(sections.writeIns.taken)).toEqual(['Kite']);
+    expect(names(sections.writeIns.removed)).toEqual(['Yo-yo']);
+  });
+
+  test('keeps write-ins newest first under the owner’s order', () => {
+    const sections = giftSections({ items: [], writeIns: [entry('Kite', 40), entry('Puzzle', 30)] }, 'order');
+    expect(names(sections.writeIns.free)).toEqual(['Kite', 'Puzzle']);
   });
 });
 

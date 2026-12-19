@@ -54,3 +54,11 @@ export function takenGroups<T extends GroupSortable>(items: readonly T[], sort: 
     removed: sorted.filter(x => x.removedByOwner),
   };
 }
+
+/** Someone else's wishlist in two sections, the owner's items and then the write-ins, each grouped and sorted on its own. */
+export function giftSections<T extends GroupSortable>(
+  list: { items: readonly T[]; writeIns: readonly T[] },
+  sort: Sort,
+) {
+  return { items: takenGroups(list.items, sort), writeIns: takenGroups(list.writeIns, sort) };
+}

@@ -344,6 +344,71 @@
             "Copy": 0,
             "Note": "The space one"
           }
+        },
+        {
+          "type": "write_in_added",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WriteInAdded, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000e1",
+            "WriterId": "0195a000-0000-7000-8000-00000000b001",
+            "Name": "Puzzle",
+            "Link": "https://shop.example.com/puzzle",
+            "Price": 30,
+            "Notes": "1000 pieces",
+            "Quantity": 1,
+            "GoodForGroupGift": true
+          }
+        },
+        {
+          "type": "write_in_thumbnail_found",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WriteInThumbnailFound, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000e1",
+            "Link": "https://shop.example.com/puzzle",
+            "ImageUrl": "https://cdn.example.com/puzzle.png"
+          }
+        },
+        {
+          "type": "write_in_added",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WriteInAdded, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000e2",
+            "WriterId": "0195a000-0000-7000-8000-00000000c001",
+            "Name": "Kite",
+            "Link": null,
+            "Price": null,
+            "Notes": null,
+            "Quantity": 1,
+            "GoodForGroupGift": false
+          }
+        },
+        {
+          "type": "item_marked_bought",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.ItemMarkedBought, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000e2",
+            "BuyerId": "0195a000-0000-7000-8000-00000000b001"
+          }
+        },
+        {
+          "type": "write_in_edited",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WriteInEdited, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000e2",
+            "Name": "Red kite",
+            "Link": "https://shop.example.com/kite",
+            "Price": 15.5,
+            "Notes": "Any size",
+            "Quantity": 2,
+            "GoodForGroupGift": false
+          }
+        },
+        {
+          "type": "write_in_removed",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WriteInRemoved, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000e2"
+          }
         }
       ]
     }
