@@ -40,12 +40,7 @@ export function sortItems<T extends Sortable>(items: readonly T[], sort: Sort): 
   return compare ? [...items].sort(compare) : [...items];
 }
 
-type GroupSortable = Sortable & {
-  id: string;
-  quantity: number | string;
-  copies: readonly unknown[];
-  removedByOwner: boolean;
-};
+type GroupSortable = Sortable & Parameters<typeof isTaken>[0] & { id: string; removedByOwner: boolean };
 
 /** Where a gift-giver sees an item on another member's wishlist. */
 export type Group = 'available' | 'taken' | 'removed';

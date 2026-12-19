@@ -1126,6 +1126,7 @@ export interface components {
             quantity: number | string;
             goodForGroupGift: boolean;
             copies: components["schemas"]["GiftCopy"][];
+            openEnded: boolean;
         };
         GiftWishlist: {
             /** Format: uuid */
@@ -1172,6 +1173,7 @@ export interface components {
             /** Format: int32 */
             quantity?: null | number | string;
             goodForGroupGift?: null | boolean;
+            openEnded?: null | boolean;
         };
         MarkBought: {
             buyingNote?: null | string;
@@ -1241,6 +1243,7 @@ export interface components {
             /** Format: int32 */
             quantity: number | string;
             goodForGroupGift: boolean;
+            openEnded: boolean;
         };
         OwnWishlist: {
             /** Format: uuid */

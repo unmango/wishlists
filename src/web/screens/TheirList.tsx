@@ -271,7 +271,14 @@ function ItemRow({ item, wishlistId, ownerName, me, keep }: RowProps) {
               )
               : <div className='text-[13px] text-muted'>No link</div>}
             {item.notes && <p className='m-0 text-[13px] whitespace-pre-line text-soft'>{item.notes}</p>}
-            {quantity > 1 && <div className='text-[13px] font-medium text-soft'>{progress}</div>}
+            {item.openEnded && !item.removedByOwner
+              ? (
+                <div className='flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-soft'>
+                  <span className='rounded-md bg-chip px-1.5 py-0.5 text-primary'>As many as you like</span>
+                  {item.copies.length > 0 && progress}
+                </div>
+              )
+              : quantity > 1 && <div className='text-[13px] font-medium text-soft'>{progress}</div>}
             {item.goodForGroupGift && !item.removedByOwner && (
               <div className='text-[13px] text-soft'>{ownerName} welcomes a group gift for this</div>
             )}
@@ -288,7 +295,7 @@ function ItemRow({ item, wishlistId, ownerName, me, keep }: RowProps) {
                 item={item}
                 copyNumber={soloCopyNumber(item.copies, i, me.id)}
                 me={me}
-                label={quantity > 1 ? 'one' : 'this'}
+                label={quantity > 1 || item.openEnded ? 'one' : 'this'}
                 canChipIn={!item.removedByOwner}
                 busy={busy}
                 act={act}
@@ -300,7 +307,7 @@ function ItemRow({ item, wishlistId, ownerName, me, keep }: RowProps) {
         {open && (
           <div className='flex gap-2 md:order-1 md:flex-wrap'>
             <button type='button' disabled={busy} onClick={() => act({ kind: 'mark' })} className={outline}>
-              {item.copies.length > 0 && quantity > 1 ? 'I’ll get one' : 'I’ll get this'}
+              {item.copies.length > 0 && (quantity > 1 || item.openEnded) ? 'I’ll get one' : 'I’ll get this'}
             </button>
             <button
               type='button'

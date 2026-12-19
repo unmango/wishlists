@@ -149,9 +149,9 @@ internal static partial class WishlistsApi
 					.Where(w => w.OwnerId != memberId)
 					.OrderBy(w => names.GetValueOrDefault(w.OwnerId, ""))
 					.SelectMany(w => w.Items.SelectMany(i => {
-						// The copies past the quantity are the extras: the last ones gift-givers took.
+						// The copies past the quantity are the extras: the last ones gift-givers took. An open-ended item has none.
 						return purchasesByWishlist[w.Id].CopiesOf(i.Id)
-							.Select((c, index) => (Copy: c, Extra: index >= i.Quantity))
+							.Select((c, index) => (Copy: c, Extra: !i.OpenEnded && index >= i.Quantity))
 							.Where(x => x.Copy.MemberIds.Contains(memberId))
 							.Select(x => {
 								var others = x.Copy.MemberIds.Where(m => m != memberId).ToList();
@@ -224,8 +224,9 @@ internal static partial class WishlistsApi
 					Clean(req.Notes),
 					req.ReallyWant,
 					Position: 0,
-					req.Quantity ?? 1,
-					req.GoodForGroupGift ?? false);
+					req.OpenEnded == true ? 1 : req.Quantity ?? 1,
+					req.GoodForGroupGift ?? false,
+					req.OpenEnded ?? false);
 
 				stream.AppendOne(added);
 				await session.SaveChangesAsync(cancellationToken);
@@ -255,7 +256,8 @@ internal static partial class WishlistsApi
 				var added = req.Items
 					.Select(x => new ItemAdded(
 						Guid.CreateVersion7(), x.Name.Trim(), Clean(x.Link), x.Price, Clean(x.Notes), x.ReallyWant,
-						Quantity: x.Quantity ?? 1, GoodForGroupGift: x.GoodForGroupGift ?? false))
+						Quantity: x.OpenEnded == true ? 1 : x.Quantity ?? 1, GoodForGroupGift: x.GoodForGroupGift ?? false,
+						OpenEnded: x.OpenEnded ?? false))
 					.Where(x => seen.Add(DuplicateKey(x.Name, x.Link)))
 					.Select((x, i) => x with { Position = i })
 					.ToList();
@@ -311,9 +313,18 @@ internal static partial class WishlistsApi
 				var stream = await session.Events.FetchForWriting<WishlistView>(current.Id, cancellationToken);
 				if (stream.Aggregate?.FindCurrent(itemId) is not { } existing) return TypedResults.NotFound();
 
+				var openEnded = req.OpenEnded ?? existing.OpenEnded;
+				var quantity = req.Quantity ?? existing.Quantity;
+				if (openEnded) quantity = existing.Quantity;
+				else if (existing.OpenEnded) {
+					// Without a quantity from the owner, bring it back at the copies taken, so no gift-giver's copy turns into an extra.
+					var purchases = await session.LoadAsync<PurchasesView>(current.PurchasesId, cancellationToken);
+					quantity = req.Quantity ?? Math.Clamp(purchases?.CopiesOf(itemId).Count() ?? 0, 1, MaxQuantity);
+				}
+
 				var edited = new ItemEdited(
 					itemId, req.Name.Trim(), Clean(req.Link), req.Price, Clean(req.Notes), req.ReallyWant,
-					req.Quantity ?? existing.Quantity, req.GoodForGroupGift ?? existing.GoodForGroupGift);
+					quantity, req.GoodForGroupGift ?? existing.GoodForGroupGift, openEnded);
 				stream.AppendOne(edited);
 				await session.SaveChangesAsync(cancellationToken);
 
@@ -367,7 +378,8 @@ internal static partial class WishlistsApi
 						x.Copies
 							// A buying note names nobody, so Surprise me leaves it in place.
 							.Select(c => new GiftCopy(c.GroupGiftId, c.MemberIds.Select(m => ToGiver(c, m)).ToList(), c.BuyingNote))
-							.ToList()))
+							.ToList(),
+						x.Item.OpenEnded))
 					.ToList();
 
 				return TypedResults.Ok(new GiftWishlist(
@@ -413,7 +425,7 @@ internal static partial class WishlistsApi
 					if (note is null) return [marked];
 					// The new copy comes after the member's other copies of the item.
 					return [marked, new BuyingNoteSet(itemId, memberId, null, purchases.SolosOf(itemId, memberId).Count(), note)];
-				}));
+				}, refuse: (purchases, memberId) => RefusePastCopyCap(purchases, itemId, memberId)));
 
 			item.MapPut("/bought/buying-note", (
 				ClaimsPrincipal user,
@@ -461,7 +473,7 @@ internal static partial class WishlistsApi
 				return note is null
 					? [..unmarked, started]
 					: [..unmarked, started, new BuyingNoteSet(itemId, memberId, started.GroupGiftId, 0, note)];
-			}));
+			}, refuse: (purchases, memberId) => req.FromMine ? null : RefusePastCopyCap(purchases, itemId, memberId)));
 
 			item.MapPut("/group-gifts/{groupGiftId:guid}", (
 				ClaimsPrincipal user,
@@ -473,7 +485,10 @@ internal static partial class WishlistsApi
 			) => ChangeMarksAsync(user, session, id, itemId, currentOnly: true, cancellationToken, (purchases, _, memberId) =>
 				purchases.GroupGift(groupGiftId) is not { } gift || gift.ItemId != itemId ? null
 				: gift.MemberIds.Contains(memberId) ? []
-				: [new ChippedIn(groupGiftId, memberId)]));
+				: [new ChippedIn(groupGiftId, memberId)],
+				refuse: (purchases, memberId) => purchases.GroupGift(groupGiftId)?.MemberIds.Contains(memberId) == true
+					? null
+					: RefusePastCopyCap(purchases, itemId, memberId)));
 
 			item.MapDelete("/group-gifts/{groupGiftId:guid}", (
 				ClaimsPrincipal user,
@@ -611,7 +626,11 @@ internal static partial class WishlistsApi
 		wishlist.CurrentItems.Select(ToOwn).ToList());
 
 	private static OwnItem ToOwn(WishlistItem x) =>
-		new(x.Id, x.Name, x.Link, x.Price, x.Notes, x.ReallyWant, ThumbnailPath.For(x), x.Quantity, x.GoodForGroupGift);
+		new(x.Id, x.Name, x.Link, x.Price, x.Notes, x.ReallyWant, ThumbnailPath.For(x), x.Quantity, x.GoodForGroupGift, x.OpenEnded);
+
+	/// <summary>Refuses a gift-giver another copy of an item once they hold as many as any quantity allows, so a stuck finger can't flood an open-ended item.</summary>
+	private static string? RefusePastCopyCap(PurchasesView purchases, Guid itemId, Guid memberId) =>
+		purchases.CopiesHeldBy(itemId, memberId) >= MaxQuantity ? $"You can give at most {MaxQuantity} of one item." : null;
 
 	/// <summary>
 	/// Two items are the same when they share a link, or a name when neither has a link.
@@ -664,7 +683,8 @@ internal static partial class WishlistsApi
 			errors["price"] = ["Price can't be negative."];
 		}
 
-		if (req.Quantity is < 1 or > MaxQuantity) {
+		// An open-ended item ignores its quantity.
+		if (req.OpenEnded != true && req.Quantity is < 1 or > MaxQuantity) {
 			errors["quantity"] = [$"Quantity must be between 1 and {MaxQuantity}."];
 		}
 

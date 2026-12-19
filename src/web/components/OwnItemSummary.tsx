@@ -4,7 +4,8 @@ import { ReallyWantStar, Thumbnail } from './ui';
 
 function itemMeta(item: OwnItem): string {
   const parts = [linkHost(item.link) ?? 'No link'];
-  if ((toNumber(item.quantity) ?? 1) > 1) parts.unshift(`${item.quantity} wanted`);
+  if (item.openEnded) parts.unshift('As many as people give');
+  else if ((toNumber(item.quantity) ?? 1) > 1) parts.unshift(`${item.quantity} wanted`);
   if (item.goodForGroupGift) parts.push('Good for a group gift');
   if (item.notes) parts.push(item.notes.split('\n')[0]!);
   return parts.join(' · ');

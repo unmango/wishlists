@@ -12,6 +12,7 @@ export type ItemFields = {
   reallyWant: boolean;
   quantity: string;
   goodForGroupGift: boolean;
+  openEnded: boolean;
 };
 
 /** One message per field, plus `form` for anything that isn't about a single field. */
@@ -25,6 +26,7 @@ const fieldNames = [
   'reallyWant',
   'quantity',
   'goodForGroupGift',
+  'openEnded',
 ] as const satisfies (keyof ItemFields)[];
 
 /** Turns what was typed into an ItemRequest. Mirrors the API's own checks so most mistakes never leave the phone. */
@@ -42,16 +44,23 @@ export const itemSchema = z.object({
     .transform(v => (v === '' ? null : Number(v))),
   notes: z.string().trim().max(itemLimits.notes, 'Keep notes under 2,000 characters.').transform(v => v || null),
   reallyWant: z.boolean(),
-  quantity: z
-    .string()
-    .trim()
-    .refine(
-      v => /^\d{1,2}$/.test(v) && Number(v) >= 1 && Number(v) <= itemLimits.quantity,
-      'Enter a number from 1 to 99.',
-    )
-    .transform(Number),
+  quantity: z.string().trim(),
   goodForGroupGift: z.boolean(),
-}) satisfies z.ZodType<ItemRequest, ItemFields>;
+  openEnded: z.boolean(),
+})
+  // An open-ended item ignores its quantity, even one hidden mid-edit. An empty quantity leaves the API to pick one.
+  .refine(v => v.openEnded || v.quantity === '' || isQuantity(v.quantity), {
+    path: ['quantity'],
+    message: 'Enter a number from 1 to 99.',
+  })
+  .transform(v => ({
+    ...v,
+    quantity: v.openEnded || v.quantity === '' ? null : Number(v.quantity),
+  })) satisfies z.ZodType<ItemRequest, ItemFields>;
+
+function isQuantity(value: string) {
+  return /^\d{1,2}$/.test(value) && Number(value) >= 1 && Number(value) <= itemLimits.quantity;
+}
 
 export const emptyFields: ItemFields = {
   name: '',
@@ -61,6 +70,7 @@ export const emptyFields: ItemFields = {
   reallyWant: false,
   quantity: '1',
   goodForGroupGift: false,
+  openEnded: false,
 };
 
 export function fieldsFrom(item: OwnItem | null): ItemFields {
@@ -72,8 +82,10 @@ export function fieldsFrom(item: OwnItem | null): ItemFields {
     price: price === undefined ? '' : String(price),
     notes: item.notes ?? '',
     reallyWant: item.reallyWant,
-    quantity: String(toNumber(item.quantity) ?? 1),
+    // The API brings an open-ended item's quantity back at the copies taken, so the form leaves it empty.
+    quantity: item.openEnded ? '' : String(toNumber(item.quantity) ?? 1),
     goodForGroupGift: item.goodForGroupGift,
+    openEnded: item.openEnded,
   };
 }
 

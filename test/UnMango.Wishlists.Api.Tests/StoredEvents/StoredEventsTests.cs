@@ -30,6 +30,7 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 	private static readonly Guid Hat = Guid.Parse("0195a000-0000-7000-8000-0000000000c2");
 	private static readonly Guid Scarf = Guid.Parse("0195a000-0000-7000-8000-0000000000c3");
 	private static readonly Guid BoardGame = Guid.Parse("0195a000-0000-7000-8000-0000000000c4");
+	private static readonly Guid GiftCard = Guid.Parse("0195a000-0000-7000-8000-0000000000c5");
 	private static readonly Guid Cy = Guid.Parse("0195a000-0000-7000-8000-00000000c001");
 	private static readonly Guid GroupGift = Guid.Parse("0195a000-0000-7000-8000-0000000000d1");
 
@@ -78,7 +79,9 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 		Assert.Equal("Bob's list of board games, puzzles, books and anything with dinosaurs", bobWishlist?.Title);
 		Assert.NotNull(cyWishlist);
 		Assert.Null(cyWishlist.Title);
+		// Items stored before open-ended items read as not open-ended.
 		Assert.Equal<WishlistItem>([
+			new(GiftCard, "Gift card", null, 25m, "Any bookshop", false, GoodForGroupGift: true, OpenEnded: true),
 			new(BoardGame, "Board game", null, 60m, null, false, Quantity: 3, GoodForGroupGift: true),
 			new(Socks, "Socks", "https://shop.example.com/socks", 12.50m, "Wool, size L", true, ThumbnailUrl: "https://cdn.example.com/socks.png"),
 			new(Scarf, "Scarf", null, null, null, false, Quantity: 2),
