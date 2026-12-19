@@ -72,12 +72,16 @@ _Avoid_: unlimited, infinite, no limit
 One of the quantity of an item. Each copy is taken on its own, by one gift-giver or by a group gift. An item counts as taken only once every copy is.
 _Avoid_: instance, unit
 
+**Available**:
+An item with at least one copy not taken, so a partly taken item is available and an open-ended item always is.
+_Avoid_: free, open, unclaimed
+
 **Mark bought**:
 What a gift-giver does to one copy of an item so other gift-givers know it's taken. A gift-giver may mark more than one copy. Visible to every member except the owner.
 _Avoid_: claim, reserve
 
 **Group gift**:
-A copy that several gift-givers give together. A gift-giver starts one on a copy, or opens a copy they marked bought to others. The copy stays taken while anyone is in it, and is free again once the last gift-giver leaves it. There is no organizer, and nobody can close a group gift. Visible to every member except the owner.
+A copy that several gift-givers give together. A gift-giver starts one on a copy, or opens a copy they marked bought to others. The copy stays taken while anyone is in it, and is available again once the last gift-giver leaves it. There is no organizer, and nobody can close a group gift. Visible to every member except the owner.
 _Avoid_: shared gift, pool, split
 
 **Chip in**:
