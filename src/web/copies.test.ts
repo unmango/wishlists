@@ -61,6 +61,7 @@ describe('groupGiftState', () => {
 
   test('shows only the total for an item without a price', () => {
     expect(groupGiftState(item(1, [], null), group(20, 10))).toEqual({ total: 30 });
+    expect(groupGiftState(item(1, [], 0), group(null))).toEqual({ total: undefined });
   });
 
   test('shows only the total for an open-ended item', () => {

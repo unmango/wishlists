@@ -6,7 +6,7 @@ import { soloCopyNumber } from '../buyingNotes';
 import { BuyingNote } from '../components/BuyingNote';
 import { SortMenu } from '../components/SortMenu';
 import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
-import { copyState, groupGiftState } from '../copies';
+import { copyState, type GroupGiftState, groupGiftState } from '../copies';
 import { formatPrice, linkHost, wishlistName } from '../format';
 import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
 import { firstName, groupGiftLabel, shareSchema } from '../shares';
@@ -55,7 +55,7 @@ function ShareEditor({ share, busy, save }: { share: string; busy: boolean; save
 type SharesProps = {
   copy: GiftCopy;
   groupGiftId: string;
-  state: ReturnType<typeof groupGiftState>;
+  funding: GroupGiftState;
   me: Me;
   busy: boolean;
   act: (a: GiftAction) => void;
@@ -65,7 +65,7 @@ type SharesProps = {
  * Each gift-giver's share in a group gift, their total, and what's still needed against the price.
  * Only I can change mine. Surprise me leaves the others out but counts their shares in the total.
  */
-function Shares({ copy, groupGiftId, state: { total, stillNeeded, covered }, me, busy, act }: SharesProps) {
+function Shares({ copy, groupGiftId, funding: { total, stillNeeded, covered }, me, busy, act }: SharesProps) {
   return (
     <ul className='flex flex-col gap-1.5 pl-6 text-[13px] text-soft'>
       {copy.givers.filter(g => g.id != null).map(g => {
@@ -114,7 +114,7 @@ function Shares({ copy, groupGiftId, state: { total, stillNeeded, covered }, me,
 
 type CopyProps = {
   copy: GiftCopy;
-  price: GiftItem['price'];
+  item: GiftItem;
   /** Which of my own copies of the item this is, for a copy I took alone. */
   copyNumber: number;
   me: Me;
@@ -125,7 +125,7 @@ type CopyProps = {
 };
 
 /** One taken copy: who holds it, and what I can do with it. */
-function CopyLine({ copy, price, copyNumber, me, label, canChipIn, busy, act }: CopyProps) {
+function CopyLine({ copy, item, copyNumber, me, label, canChipIn, busy, act }: CopyProps) {
   const mine = copy.givers.some(g => g.id === me.id);
   const note = (
     <BuyingNote
@@ -138,7 +138,7 @@ function CopyLine({ copy, price, copyNumber, me, label, canChipIn, busy, act }: 
 
   if (copy.groupGiftId) {
     const groupGiftId = copy.groupGiftId;
-    const state = groupGiftState({ price }, copy);
+    const funding = groupGiftState(item, copy);
     return (
       <li className='flex flex-col gap-1.5'>
         <div className='flex items-center gap-2 md:flex-wrap'>
@@ -172,8 +172,8 @@ function CopyLine({ copy, price, copyNumber, me, label, canChipIn, busy, act }: 
           )}
         </div>
         {note}
-        {(mine || state.total !== undefined) && (
-          <Shares copy={copy} groupGiftId={groupGiftId} state={state} me={me} busy={busy} act={act} />
+        {(mine || funding.total !== undefined || funding.stillNeeded !== undefined) && (
+          <Shares copy={copy} groupGiftId={groupGiftId} funding={funding} me={me} busy={busy} act={act} />
         )}
       </li>
     );
@@ -273,7 +273,7 @@ function ItemRow(
               <CopyLine
                 key={copy.groupGiftId ?? i}
                 copy={copy}
-                price={item.price}
+                item={item}
                 copyNumber={soloCopyNumber(item.copies, i, me.id)}
                 me={me}
                 label={quantity > 1 ? 'one' : 'this'}

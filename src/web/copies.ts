@@ -21,11 +21,11 @@ export function copyState(item: GiftItem, meId: string) {
   };
 }
 
-type GroupGiftState = { total: number | undefined; stillNeeded?: number; covered?: true };
+export type GroupGiftState = { total: number | undefined; stillNeeded?: number; covered?: true };
 
 /**
- * Counts a group gift's shares against the item's price, read fresh each time so the owner's price edits carry through.
- * Items without a price, and open-ended items, get the total only.
+ * Counts a group gift's shares against the item's price, read fresh each time so every price edit the owner makes reaches the result.
+ * Items without a price (or with a price of 0), and open-ended items, get the total only.
  */
 export function groupGiftState(
   item: { price: GiftItem['price']; openEnded?: boolean },
@@ -33,7 +33,7 @@ export function groupGiftState(
 ): GroupGiftState {
   const total = shareTotal(copy);
   const price = toNumber(item.price);
-  if (price === undefined || item.openEnded) return { total };
+  if (!price || item.openEnded) return { total };
   // Round to cents so float sums like 0.1 + 0.2 never leave a stray fraction.
   const stillNeeded = Math.round((price - (total ?? 0)) * 100) / 100;
   return stillNeeded > 0 ? { total, stillNeeded } : { total, covered: true };
