@@ -322,6 +322,28 @@
             "MemberId": "0195a000-0000-7000-8000-00000000b001",
             "Share": 25.50
           }
+        },
+        {
+          "type": "buying_note_set",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.BuyingNoteSet, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000c1",
+            "MemberId": "0195a000-0000-7000-8000-00000000b001",
+            "GroupGiftId": null,
+            "Copy": 0,
+            "Note": "Grey pair"
+          }
+        },
+        {
+          "type": "buying_note_set",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.BuyingNoteSet, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000c4",
+            "MemberId": "0195a000-0000-7000-8000-00000000c001",
+            "GroupGiftId": "0195a000-0000-7000-8000-0000000000d1",
+            "Copy": 0,
+            "Note": "The space one"
+          }
         }
       ]
     }

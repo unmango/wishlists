@@ -47,7 +47,15 @@ public sealed record ItemRequest(
 	bool? GoodForGroupGift = null);
 
 /// <summary>Takes a free copy for a group gift, or with <paramref name="FromMine" /> opens a copy I marked bought to others.</summary>
-public sealed record StartGroupGift(bool FromMine = false);
+/// <param name="Copy">With <paramref name="FromMine" />, which of my own copies of the item to open, counted from zero.</param>
+public sealed record StartGroupGift(bool FromMine = false, int Copy = 0);
+
+/// <summary>Marks a copy bought, optionally saying what I'm getting.</summary>
+public sealed record MarkBought(string? BuyingNote = null);
+
+/// <summary>What the gift-givers on a copy are getting, or null or blank to clear it.</summary>
+/// <param name="Copy">Which of my own copies of the item, counted from zero. Group gifts ignore it.</param>
+public sealed record SetBuyingNote(string? Note, int Copy = 0);
 
 /// <summary>What I put into a group gift, or null to clear my share.</summary>
 public sealed record SetShare(decimal? Share);
@@ -95,7 +103,8 @@ public sealed record GiftItem(
 	IReadOnlyList<GiftCopy> Copies);
 
 /// <summary>A taken copy: one gift-giver's, or a group gift's when it has a <paramref name="GroupGiftId" />.</summary>
-public sealed record GiftCopy(Guid? GroupGiftId, IReadOnlyList<Giver> Givers);
+/// <param name="BuyingNote">What the gift-givers on this copy are getting, when they said.</param>
+public sealed record GiftCopy(Guid? GroupGiftId, IReadOnlyList<Giver> Givers, string? BuyingNote = null);
 
 /// <param name="Id">Null when the viewer has Surprise me on and this gift-giver isn't them.</param>
 /// <param name="Name">Null when the viewer has Surprise me on and this gift-giver isn't them.</param>
@@ -114,6 +123,7 @@ public sealed record GiftWishlist(
 /// <param name="Others">The names of everyone else in the group gift, or none when the member has Surprise me on.</param>
 /// <param name="OtherCount">How many others are in the group gift.</param>
 /// <param name="OwnerWantsFewer">The owner lowered the quantity below the copies gift-givers took.</param>
+/// <param name="Copy">Which of my own copies of the item this is, counted from zero; null for a group gift.</param>
 public sealed record MyPurchase(
 	Guid WishlistId,
 	Guid OwnerId,
@@ -127,7 +137,9 @@ public sealed record MyPurchase(
 	Guid? GroupGiftId,
 	IReadOnlyList<string> Others,
 	bool OwnerWantsFewer,
-	int OtherCount);
+	int OtherCount,
+	string? BuyingNote,
+	int? Copy);
 
 /// <summary>Where members check whether Wishlists is up. Both are null until the maintainer sets one up.</summary>
 /// <param name="Badge">The Gatus health badge for the Wishlists endpoint, a plain SVG image.</param>

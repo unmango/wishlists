@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Marten;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using UnMango.Wishlists.Api.Auth;
 using UnMango.Wishlists.Api.Domain;
 using UnMango.Wishlists.Api.Thumbnails;
@@ -19,6 +20,7 @@ internal static partial class WishlistsApi
 	private const int MaxReorderItems = 1000;
 	private const int MaxQuantity = 99;
 	private const int MaxDisplayNameLength = 40;
+	private const int MaxBuyingNoteLength = 200;
 
 	[GeneratedRegex("^[a-z][a-z0-9-]{0,39}\\z")]
 	private static partial Regex ThemeIdPattern();
@@ -157,7 +159,8 @@ internal static partial class WishlistsApi
 									w.Id, w.OwnerId, names.GetValueOrDefault(w.OwnerId, ""), i.Id, i.Name, i.Link, i.Price, i.Removed,
 									ThumbnailPath.For(i), x.Copy.GroupGiftId,
 									surpriseMe ? [] : others.Select(m => names.GetValueOrDefault(m, "")).ToList(),
-									x.Extra, others.Count);
+									x.Extra, others.Count, x.Copy.BuyingNote,
+									x.Copy.GroupGiftId is null ? purchasesByWishlist[w.Id].SolosOf(i.Id, memberId).ToList().IndexOf(x.Copy) : null);
 							});
 					}))
 					.ToList();
@@ -361,7 +364,8 @@ internal static partial class WishlistsApi
 						x.Item.Id, x.Item.Name, x.Item.Link, x.Item.Price, x.Item.Notes, x.Item.ReallyWant, x.Item.Removed,
 						ThumbnailPath.For(x.Item), x.Item.Quantity, x.Item.GoodForGroupGift,
 						x.Copies
-							.Select(c => new GiftCopy(c.GroupGiftId, c.MemberIds.Select(m => ToGiver(c, m)).ToList()))
+							// A buying note names nobody, so Surprise me leaves it in place.
+							.Select(c => new GiftCopy(c.GroupGiftId, c.MemberIds.Select(m => ToGiver(c, m)).ToList(), c.BuyingNote))
 							.ToList()))
 					.ToList();
 
@@ -398,18 +402,46 @@ internal static partial class WishlistsApi
 				[FromServices] IDocumentSession session,
 				[FromRoute] Guid id,
 				[FromRoute] Guid itemId,
+				[FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MarkBought? req,
 				CancellationToken cancellationToken
-			) => ChangeMarksAsync(user, session, id, itemId, currentOnly: true, cancellationToken, (purchases, wishlistItem, memberId) =>
-				purchases.HasFreeCopy(wishlistItem) ? [new ItemMarkedBought(itemId, memberId)] : null));
+			) => CleanBuyingNote(req?.BuyingNote, out var note) is { } invalid
+				? Task.FromResult<Results<NoContent, NotFound, ProblemHttpResult>>(invalid)
+				: ChangeMarksAsync(user, session, id, itemId, currentOnly: true, cancellationToken, (purchases, wishlistItem, memberId) => {
+					if (!purchases.HasFreeCopy(wishlistItem)) return null;
+					var marked = new ItemMarkedBought(itemId, memberId);
+					if (note is null) return [marked];
+					// The new copy comes after the member's other copies of the item.
+					return [marked, new BuyingNoteSet(itemId, memberId, null, purchases.SolosOf(itemId, memberId).Count(), note)];
+				}));
+
+			item.MapPut("/bought/buying-note", (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromRoute] Guid id,
+				[FromRoute] Guid itemId,
+				[FromBody] SetBuyingNote req,
+				CancellationToken cancellationToken
+			) => SetBuyingNoteAsync(user, session, id, itemId, null, req, cancellationToken));
+
+			item.MapPut("/group-gifts/{groupGiftId:guid}/buying-note", (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromRoute] Guid id,
+				[FromRoute] Guid itemId,
+				[FromRoute] Guid groupGiftId,
+				[FromBody] SetBuyingNote req,
+				CancellationToken cancellationToken
+			) => SetBuyingNoteAsync(user, session, id, itemId, groupGiftId, req, cancellationToken));
 
 			item.MapDelete("/bought", (
 				ClaimsPrincipal user,
 				[FromServices] IDocumentSession session,
 				[FromRoute] Guid id,
 				[FromRoute] Guid itemId,
+				[FromQuery] int? copy,
 				CancellationToken cancellationToken
 			) => ChangeMarksAsync(user, session, id, itemId, currentOnly: false, cancellationToken, (purchases, _, memberId) =>
-				purchases.HoldsSolo(itemId, memberId) ? [new ItemUnmarked(itemId, memberId)] : []));
+				purchases.HoldsSolo(itemId, memberId) ? purchases.Unmark(itemId, memberId, copy ?? 0) : []));
 
 			item.MapPost("/group-gifts", (
 				ClaimsPrincipal user,
@@ -422,7 +454,12 @@ internal static partial class WishlistsApi
 				var started = new GroupGiftStarted(itemId, Guid.CreateVersion7(), memberId);
 				if (!req.FromMine) return purchases.HasFreeCopy(wishlistItem) ? [started] : null;
 				// Opening my copy to others swaps it for a group gift in one save, so the copy never counts as free.
-				return purchases.HoldsSolo(itemId, memberId) ? [new ItemUnmarked(itemId, memberId), started] : null;
+				if (purchases.Unmark(itemId, memberId, req.Copy) is not { } unmarked) return null;
+				// The group gift keeps the copy's buying note.
+				var note = purchases.SolosOf(itemId, memberId).ElementAt(req.Copy).BuyingNote;
+				return note is null
+					? [..unmarked, started]
+					: [..unmarked, started, new BuyingNoteSet(itemId, memberId, started.GroupGiftId, 0, note)];
 			}));
 
 			item.MapPut("/group-gifts/{groupGiftId:guid}", (
@@ -464,14 +501,53 @@ internal static partial class WishlistsApi
 						purchases.GroupGift(groupGiftId) is not { } gift || gift.ItemId != itemId ? null
 						: gift.ShareOf(memberId) == req.Share ? []
 						: [new ShareSet(groupGiftId, memberId, req.Share)],
-					refuse: (purchases, memberId) => purchases.GroupGift(groupGiftId)?.MemberIds.Contains(memberId) == false));
+					refuse: (purchases, memberId) => purchases.GroupGift(groupGiftId)?.MemberIds.Contains(memberId) == false
+						? "Only gift-givers in this group gift can change their share."
+						: null));
 		}
 	}
 
 	/// <summary>
+	/// Cleans a typed buying note into <paramref name="note" />, null when blank, or returns the problem with it.
+	/// </summary>
+	private static ProblemHttpResult? CleanBuyingNote(string? typed, out string? note) {
+		note = Clean(typed);
+		// A validation problem, as ValidationProblem would send, fits the mark endpoints' result type.
+		return note is { Length: > MaxBuyingNoteLength }
+			? TypedResults.Problem(new HttpValidationProblemDetails(new Dictionary<string, string[]> {
+				["buyingNote"] = [$"Keep your buying note to {MaxBuyingNoteLength} characters."],
+			}) { Status = StatusCodes.Status400BadRequest })
+			: null;
+	}
+
+	/// <summary>Sets the buying note on one of my own copies, or on a group gift I'm in when <paramref name="groupGiftId" /> is set.</summary>
+	private static Task<Results<NoContent, NotFound, ProblemHttpResult>> SetBuyingNoteAsync(
+		ClaimsPrincipal user,
+		IDocumentSession session,
+		Guid wishlistId,
+		Guid itemId,
+		Guid? groupGiftId,
+		SetBuyingNote req,
+		CancellationToken cancellationToken
+	) => CleanBuyingNote(req.Note, out var note) is { } invalid
+		? Task.FromResult<Results<NoContent, NotFound, ProblemHttpResult>>(invalid)
+		: ChangeMarksAsync(user, session, wishlistId, itemId, currentOnly: false, cancellationToken,
+			(purchases, _, memberId) =>
+				// No events for a member without a copy, so that `refuse` turns them down with a 403 rather than a conflict.
+				groupGiftId is null && !purchases.HoldsSolo(itemId, memberId) ? []
+				: purchases.CopyForNote(itemId, memberId, groupGiftId, req.Copy) is not { } copy ? null
+				: copy.BuyingNote == note ? []
+				: [new BuyingNoteSet(itemId, memberId, groupGiftId, req.Copy, note)],
+			refuse: (purchases, memberId) => (groupGiftId is { } id
+				? purchases.GroupGift(id)?.MemberIds.Contains(memberId) == false
+				: !purchases.HoldsSolo(itemId, memberId))
+				? "Only the gift-givers on this copy can change its buying note."
+				: null);
+
+	/// <summary>
 	/// Decides and saves a change to the marks on someone else's item. <paramref name="change" /> returns the events to append,
-	/// none when the change already happened, or null when it can't happen. <paramref name="refuse" /> forbids a change
-	/// that can happen but isn't the caller's to make.
+	/// none when the change already happened, or null when it can't happen. <paramref name="refuse" /> returns why the
+	/// change isn't the caller's to make, or null when it is.
 	/// </summary>
 	private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> ChangeMarksAsync(
 		ClaimsPrincipal user,
@@ -481,7 +557,7 @@ internal static partial class WishlistsApi
 		bool currentOnly,
 		CancellationToken cancellationToken,
 		Func<PurchasesView, WishlistItem, Guid, object[]?> change,
-		Func<PurchasesView, Guid, bool>? refuse = null
+		Func<PurchasesView, Guid, string?>? refuse = null
 	) {
 		var memberId = user.MemberId;
 		var wishlist = await session.LoadAsync<WishlistView>(wishlistId, cancellationToken);
@@ -497,10 +573,8 @@ internal static partial class WishlistsApi
 				title: "Someone changed this item. Check the list and try again.");
 		}
 
-		if (refuse?.Invoke(purchases, memberId) == true) {
-			return TypedResults.Problem(
-				statusCode: StatusCodes.Status403Forbidden,
-				title: "Only gift-givers in this group gift can change their share.");
+		if (refuse?.Invoke(purchases, memberId) is { } refusal) {
+			return TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: refusal);
 		}
 
 		stream.AppendMany(events);
