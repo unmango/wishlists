@@ -6,10 +6,10 @@ import { soloCopyNumber } from '../buyingNotes';
 import { BuyingNote } from '../components/BuyingNote';
 import { SortMenu } from '../components/SortMenu';
 import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
-import { copyState } from '../copies';
+import { copyState, groupGiftState } from '../copies';
 import { formatPrice, linkHost, wishlistName } from '../format';
 import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
-import { firstName, groupGiftLabel, shareSchema, shareTotal } from '../shares';
+import { firstName, groupGiftLabel, shareSchema } from '../shares';
 import { type Sort, takenGroups } from '../sorting/sorts';
 
 const outline =
@@ -55,14 +55,17 @@ function ShareEditor({ share, busy, save }: { share: string; busy: boolean; save
 type SharesProps = {
   copy: GiftCopy;
   groupGiftId: string;
-  total: number | undefined;
+  state: ReturnType<typeof groupGiftState>;
   me: Me;
   busy: boolean;
   act: (a: GiftAction) => void;
 };
 
-/** Each gift-giver's share in a group gift and their total. Only I can change mine. Surprise me leaves the others out but counts their shares in the total. */
-function Shares({ copy, groupGiftId, total, me, busy, act }: SharesProps) {
+/**
+ * Each gift-giver's share in a group gift, their total, and what's still needed against the price.
+ * Only I can change mine. Surprise me leaves the others out but counts their shares in the total.
+ */
+function Shares({ copy, groupGiftId, state: { total, stillNeeded, covered }, me, busy, act }: SharesProps) {
   return (
     <ul className='flex flex-col gap-1.5 pl-6 text-[13px] text-soft'>
       {copy.givers.filter(g => g.id != null).map(g => {
@@ -93,12 +96,25 @@ function Shares({ copy, groupGiftId, total, me, busy, act }: SharesProps) {
           <span>{formatPrice(total)}</span>
         </li>
       )}
+      {stillNeeded !== undefined && (
+        <li className='flex justify-between gap-2 font-medium text-ink'>
+          <span>Still needed</span>
+          <span>{formatPrice(stillNeeded)}</span>
+        </li>
+      )}
+      {covered && (
+        <li className='flex items-center gap-1.5 font-medium text-primary'>
+          <FontAwesomeIcon icon={faCheck} aria-hidden='true' />
+          Covered
+        </li>
+      )}
     </ul>
   );
 }
 
 type CopyProps = {
   copy: GiftCopy;
+  price: GiftItem['price'];
   /** Which of my own copies of the item this is, for a copy I took alone. */
   copyNumber: number;
   me: Me;
@@ -109,7 +125,7 @@ type CopyProps = {
 };
 
 /** One taken copy: who holds it, and what I can do with it. */
-function CopyLine({ copy, copyNumber, me, label, canChipIn, busy, act }: CopyProps) {
+function CopyLine({ copy, price, copyNumber, me, label, canChipIn, busy, act }: CopyProps) {
   const mine = copy.givers.some(g => g.id === me.id);
   const note = (
     <BuyingNote
@@ -122,7 +138,7 @@ function CopyLine({ copy, copyNumber, me, label, canChipIn, busy, act }: CopyPro
 
   if (copy.groupGiftId) {
     const groupGiftId = copy.groupGiftId;
-    const total = shareTotal(copy);
+    const state = groupGiftState({ price }, copy);
     return (
       <li className='flex flex-col gap-1.5'>
         <div className='flex items-center gap-2 md:flex-wrap'>
@@ -156,8 +172,8 @@ function CopyLine({ copy, copyNumber, me, label, canChipIn, busy, act }: CopyPro
           )}
         </div>
         {note}
-        {(mine || total !== undefined) && (
-          <Shares copy={copy} groupGiftId={groupGiftId} total={total} me={me} busy={busy} act={act} />
+        {(mine || state.total !== undefined) && (
+          <Shares copy={copy} groupGiftId={groupGiftId} state={state} me={me} busy={busy} act={act} />
         )}
       </li>
     );
@@ -257,6 +273,7 @@ function ItemRow(
               <CopyLine
                 key={copy.groupGiftId ?? i}
                 copy={copy}
+                price={item.price}
                 copyNumber={soloCopyNumber(item.copies, i, me.id)}
                 me={me}
                 label={quantity > 1 ? 'one' : 'this'}
