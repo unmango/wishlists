@@ -16,8 +16,8 @@
   },
   {
     "pname": "JasperFx",
-    "version": "3.24.1",
-    "hash": "sha256-DNANUtb3ilHNsJpgVGtvYQOU3CBqfH4V6svJzZbcroQ="
+    "version": "3.27.0",
+    "hash": "sha256-P2Hvb3sjFH6L2MnfDJVfzdivQ5y/lYB8qBtoK3nytJ0="
   },
   {
     "pname": "JasperFx.Events",
@@ -26,13 +26,13 @@
   },
   {
     "pname": "JasperFx.Events",
-    "version": "3.24.1",
-    "hash": "sha256-q9WZ7FvK6MhKNUXUvZKsH9H0oEvbtayr3FpOplIYX+8="
+    "version": "3.27.0",
+    "hash": "sha256-u9lsjij+AMQTgDMbFu1GkcHUL51sWicL2bvhWz4IVFs="
   },
   {
     "pname": "Marten",
-    "version": "10.1.0",
-    "hash": "sha256-n6i1rG3kdvlxSlqqzz+AplVJhHuzDZy5gHkB3HLCeiM="
+    "version": "10.3.0",
+    "hash": "sha256-BAPQVNdqnPpnLB0TZ6R8+fUguk0gNolbfmSVFHVi+ao="
   },
   {
     "pname": "Microsoft.AspNetCore.Authentication.Google",
@@ -105,28 +105,23 @@
     "hash": "sha256-6nV1xQurUlpKCPVkbBcn0YLTaF3vvFFRoCjV+NjYox8="
   },
   {
-    "pname": "System.Linq.Dynamic.Core",
-    "version": "1.7.4",
-    "hash": "sha256-rhTPFvYyAD/ZYuKCiv166i7T/VkYyGoVVqv06MnZWwI="
-  },
-  {
     "pname": "Vite.AspNetCore",
     "version": "2.4.1",
     "hash": "sha256-t2A93YUFbOlQbxodj3spHWlSwWUNWCz2ZBDEQcsBBqk="
   },
   {
     "pname": "Weasel.Core",
-    "version": "10.0.1",
-    "hash": "sha256-ar/BeidotGVFzP7UPuvEIqoMsbXhmFZBALtKm9zwexg="
+    "version": "10.2.0",
+    "hash": "sha256-J3kv60vSRYDVh40vPkaOB/VIIShgjhWTAJpmRfVjdzQ="
   },
   {
     "pname": "Weasel.Postgresql",
-    "version": "10.0.1",
-    "hash": "sha256-WSgLKZb+0m/3X4v7Gp3kG7mUGax/a/qwqnDyYTsR56I="
+    "version": "10.2.0",
+    "hash": "sha256-LRCXvT8nzB2J9ODOXtcmQpaZNkFKih5rZzOVQz6SYu8="
   },
   {
     "pname": "Weasel.Storage",
-    "version": "10.0.1",
-    "hash": "sha256-ErH4ec3fwbcvUeImUD9c63eSQnnje+E6W23rOX/zAFk="
+    "version": "10.2.0",
+    "hash": "sha256-yTa0BCGZoAuDFczm7let2rR84UJtKiSufVhTGzxy3+I="
   }
 ]
