@@ -128,11 +128,11 @@ describe('takenGroups', () => {
     });
   });
 
-  test('shows the taken label only for a taken item nobody kept', () => {
-    const now = [withCopies('A', 10, 1), withCopies('B', 10)];
-    expect(takenGroups(now, 'order').showTakenLabel).toBe(true);
-    expect(takenGroups(now, 'order', new Map([['A', 'taken']])).showTakenLabel).toBe(false);
-    expect(takenGroups([withCopies('B', 10)], 'order').showTakenLabel).toBe(false);
+  test('counts only the taken items nobody kept', () => {
+    const now = [withCopies('A', 10, 1), withCopies('B', 10), withCopies('C', 10, 1)];
+    expect(takenGroups(now, 'order').takenCount).toBe(2);
+    expect(takenGroups(now, 'order', new Map([['A', 'taken']])).takenCount).toBe(1);
+    expect(takenGroups([withCopies('B', 10)], 'order').takenCount).toBe(0);
   });
 
   test('never changes the list it was given', () => {

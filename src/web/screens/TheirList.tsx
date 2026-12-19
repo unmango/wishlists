@@ -1,4 +1,10 @@
-import { faCheck, faChevronLeft, faPeopleGroup } from '@fortawesome/free-solid-svg-icons';
+import {
+  faCheck,
+  faChevronDown,
+  faChevronLeft,
+  faChevronRight,
+  faPeopleGroup,
+} from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type FormEvent, useState } from 'react';
 import type { GiftCopy, GiftItem, Me } from '../api';
@@ -8,7 +14,7 @@ import { SortMenu } from '../components/SortMenu';
 import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
 import { copyState } from '../copies';
 import { formatPrice, linkHost, wishlistName } from '../format';
-import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
+import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useTakenFolded, useWishlist } from '../hooks';
 import { firstName, groupGiftLabel, shareSchema, shareTotal } from '../shares';
 import { type Group, groupOf, type Sort, takenGroups } from '../sorting/sorts';
 
@@ -310,24 +316,38 @@ function ItemRow({ item, wishlistId, ownerName, me, keep }: RowProps) {
 type ItemsProps = { items: GiftItem[]; wishlistId: string; ownerName: string; me: Me; sort: Sort };
 
 /**
- * Lists available items first, then taken items under a label, then the items the owner removed. A card I act on keeps
- * its place until I leave the wishlist.
+ * Lists available items first, then taken items under a header that folds them, then the items the owner removed. A
+ * card I act on keeps its place, and stays visible in a folded group, until I leave the wishlist.
  */
 function Items({ items, sort, ...props }: ItemsProps) {
   const [kept, setKept] = useState<ReadonlyMap<string, Group>>(new Map());
-  const { available, taken, removed, showTakenLabel } = takenGroups(items, sort, kept);
+  const { available, taken, removed, takenCount } = takenGroups(items, sort, kept);
+  const [folded, setFolded] = useTakenFolded();
   const keep = (item: GiftItem) => setKept(k => k.has(item.id) ? k : new Map(k).set(item.id, groupOf(item)));
   const row = (item: GiftItem) => <ItemRow key={item.id} item={item} keep={keep} {...props} />;
 
   return (
     <ul className={`${cardGrid} pt-1`}>
       {available.map(row)}
-      {showTakenLabel && (
-        <li className='col-span-full mx-1 mt-2'>
-          <h2 className='m-0 text-[13px] font-bold tracking-wide text-muted uppercase'>Already taken</h2>
+      {available.length === 0 && takenCount > 0 && folded && (
+        <li className='col-span-full mx-1 text-muted'>Everything’s been taken.</li>
+      )}
+      {takenCount > 0 && (
+        <li className='col-span-full mt-2'>
+          <h2 className='m-0'>
+            <button
+              type='button'
+              aria-expanded={!folded}
+              onClick={() => setFolded(!folded)}
+              className='flex min-h-11 w-full items-center gap-2 px-1 text-[13px] font-bold tracking-wide text-muted uppercase'
+            >
+              <FontAwesomeIcon icon={folded ? faChevronRight : faChevronDown} aria-hidden='true' />
+              Already taken ({takenCount})
+            </button>
+          </h2>
         </li>
       )}
-      {taken.map(row)}
+      {taken.filter(x => !folded || kept.has(x.id)).map(row)}
       {removed.map(row)}
     </ul>
   );
@@ -367,14 +387,16 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
         </div>
       )}
 
-      {data && <Items
-        key={data.id}
-        items={data.items}
-        wishlistId={data.id}
-        ownerName={ownerName}
-        me={me}
-        sort={sort}
-      />}
+      {data && (
+        <Items
+          key={data.id}
+          items={data.items}
+          wishlistId={data.id}
+          ownerName={ownerName}
+          me={me}
+          sort={sort}
+        />
+      )}
     </Screen>
   );
 }

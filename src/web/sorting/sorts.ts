@@ -57,8 +57,8 @@ export function groupOf(item: GroupSortable): Group {
 /**
  * How a gift-giver sees another member's wishlist: available and partly taken items, then taken items, then the items
  * the owner removed. The sort orders the items inside each group. `kept` holds the items the gift-giver acted on
- * during this visit, each in the group it had then, so their cards keep their place. `showTakenLabel` marks a taken
- * group that holds at least one item outside `kept`.
+ * during this visit, each in the group it had then, so their cards keep their place. `takenCount` counts the taken
+ * items outside `kept`, which a fold hides.
  */
 export function takenGroups<T extends GroupSortable>(
   items: readonly T[],
@@ -72,6 +72,6 @@ export function takenGroups<T extends GroupSortable>(
     available: inGroup('available'),
     taken,
     removed: inGroup('removed'),
-    showTakenLabel: taken.some(x => !kept.has(x.id)),
+    takenCount: taken.filter(x => !kept.has(x.id)).length,
   };
 }
