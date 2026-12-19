@@ -81,3 +81,36 @@ export function stepper({ issue, timeline, release, pinned, live }) {
   if (live === FAILED && reached[6] === undefined) result.appDown = true;
   return result;
 }
+
+// Empty until Gatus has a public host.
+const STATUS_PAGE = '';
+
+/** Escapes untrusted text, such as an issue title, for HTML. */
+export const escape = text =>
+  String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+/** Sums up a feature's progress in one line, for link previews. */
+export function summary({ steps, stop }) {
+  if (stop) return stop;
+  const at = steps.findIndex(s => s.status === 'current');
+  return at < 0 ? 'Can’t check right now' : `${STEPS[at]}, step ${at + 1} of ${STEPS.length}`;
+}
+
+/**
+ * Renders the page's main content.
+ * @param {string} number
+ * @param {Lookups & { title?: string | null }} lookups
+ */
+export function view(number, lookups) {
+  const { steps, stop, appDown } = stepper(lookups);
+  const statusLink = appDown && STATUS_PAGE ? ` <a href="${STATUS_PAGE}">See the status page.</a>` : '';
+  return `<h1>${escape(lookups.title ?? `Feature #${number}`)}</h1>${stop ? `<p class="stop">${stop}</p>` : ''}<ol>${
+    steps.map(({ name, status }, i) =>
+      `<li class="${status}"${status === 'current' ? ' aria-current="step"' : ''}>
+        <span class="dot">${status === 'done' ? '✓' : i + 1}</span>
+        <span><strong>${name}</strong>${
+        status === 'unknown' ? `<small>Can’t check right now, try again later.${i === 6 ? statusLink : ''}</small>` : ''
+      }</span></li>`
+    ).join('')
+  }</ol><a href="https://github.com/unmango/wishlists/issues/${number}">Details on GitHub</a>`;
+}

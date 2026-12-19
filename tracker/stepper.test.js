@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { compareVersions, FAILED, stepper } from './stepper.js';
+import { compareVersions, FAILED, stepper, summary, view } from './stepper.js';
 
 const open = (...labels) => ({ state: 'open', stateReason: null, labels });
 const closed = (stateReason = 'completed', ...labels) => ({ state: 'closed', stateReason, labels });
@@ -108,5 +108,21 @@ describe('compareVersions', () => {
   test('puts a prerelease and a local build before the release', () => {
     expect(compareVersions('0.2.0-alpha.0.3', '0.2.0')).toBeLessThan(0);
     expect(compareVersions('0.0.0', 'v0.1.0')).toBeLessThan(0);
+  });
+});
+
+describe('summary', () => {
+  test('names the current step and how far along it is', () => {
+    expect(summary(stepper({ issue: open('ready-for-agent'), timeline: noPr }))).toBe('Planned, step 2 of 7');
+  });
+
+  test('names the stop when the feature stopped', () => {
+    expect(summary(stepper({ issue: closed('not_planned'), timeline: noPr }))).toBe('Not doing this');
+  });
+});
+
+describe('view', () => {
+  test('escapes the issue title', () => {
+    expect(view('1', { title: '<b>&', issue: open(), timeline: noPr })).toContain('<h1>&lt;b&gt;&amp;</h1>');
   });
 });
