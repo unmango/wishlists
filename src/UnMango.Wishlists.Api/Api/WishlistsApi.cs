@@ -395,9 +395,11 @@ internal static partial class WishlistsApi
 				// Any member may see any item's thumbnail; the image comes only from the stored URL, never from the request.
 				var wishlist = await session.Query<WishlistView>()
 					.FirstOrDefaultAsync(w => w.Items.Any(i => i.Id == itemId), cancellationToken);
-				// A household has a handful of lists, so looking through write-ins in memory is simpler than querying inside them.
-				var url = wishlist?.Find(itemId)?.ThumbnailUrl
-					?? (await session.Query<PurchasesView>().ToListAsync(cancellationToken))
+				// An id on no wishlist may belong to a write-in. A household has a handful of lists, so looking through write-ins
+				// in memory is simpler than querying inside them.
+				var url = wishlist is not null
+					? wishlist.Find(itemId)?.ThumbnailUrl
+					: (await session.Query<PurchasesView>().ToListAsync(cancellationToken))
 					.Select(x => x.FindWriteIn(itemId)?.Item.ThumbnailUrl)
 					.FirstOrDefault(x => x is not null);
 				if (url is null) return TypedResults.NotFound();
@@ -458,7 +460,7 @@ internal static partial class WishlistsApi
 				[FromRoute] Guid itemId,
 				CancellationToken cancellationToken
 			) => ChangeWriteInAsync(user, session, id, itemId, cancellationToken, (purchases, _) =>
-				// Others pool on a group gift, so its write-in stays. Solo copies keep a removed write-in visible to their holders.
+				// A group gift on the write-in keeps it, since others chip in on it. Solo copies keep a removed write-in visible to their holders.
 				purchases.CopiesOf(itemId).Any(x => x.GroupGiftId is not null) ? null : new WriteInRemoved(itemId)));
 
 			// Gift-givers change the marks on someone else's item or write-in: Mark bought, Group gift and Chip in.
@@ -613,7 +615,7 @@ internal static partial class WishlistsApi
 		if (change(stream.Aggregate, writeIn) is not { } e) {
 			return TypedResults.Problem(
 				statusCode: StatusCodes.Status409Conflict,
-				title: "Gift-givers are pooling on a group gift for this write-in, so you can't remove it.");
+				title: "Gift-givers started a group gift on this write-in, so you can't remove it.");
 		}
 
 		stream.AppendOne(e);

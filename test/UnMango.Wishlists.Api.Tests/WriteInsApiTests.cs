@@ -76,6 +76,12 @@ public sealed class WriteInsApiTests(AppFixture app)
 		Assert.Equal(HttpStatusCode.NoContent, (await setup.Cy.Client.PutAsync($"{setup.Item(itemId)}/bought", null, Ct)).StatusCode);
 		Assert.Equal(HttpStatusCode.Conflict, (await setup.Dee.Client.PutAsync($"{setup.Item(itemId)}/bought", null, Ct)).StatusCode);
 		Assert.True(Assert.Single(await PurchasesOfAsync(setup.Cy.Client)).WriteIn);
+
+		// Buying notes and giving a copy back work on a write-in as on any item.
+		await setup.Cy.Client.PutAsJsonAsync($"{setup.Item(itemId)}/bought/buying-note", new SetBuyingNote("The ocean one"), Ct);
+		Assert.Equal("The ocean one", Assert.Single(Assert.Single((await SeenByAsync(setup, setup.Dee.Client)).WriteIns).Copies).BuyingNote);
+		Assert.Equal(HttpStatusCode.NoContent, (await setup.Cy.Client.DeleteAsync($"{setup.Item(itemId)}/bought", Ct)).StatusCode);
+		Assert.Equal(HttpStatusCode.NoContent, (await setup.Dee.Client.PutAsync($"{setup.Item(itemId)}/bought", null, Ct)).StatusCode);
 	}
 
 	[Fact]

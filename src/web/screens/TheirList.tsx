@@ -395,12 +395,12 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
           <div className='mx-5 flex items-center justify-between gap-2'>
             <div>
               <h2 className='m-0 font-display text-lg font-extrabold'>Write-ins</h2>
-              <p className='m-0 text-[13px] text-muted'>Gift ideas others added. {ownerName} never sees these.</p>
+              <p className='m-0 text-[13px] text-muted'>Other gift-givers added these. {ownerName} never sees them.</p>
             </div>
             {!readOnly && (
               <button type='button' onClick={() => setSheetItem(null)} className={`${chip} shrink-0`}>
                 <FontAwesomeIcon icon={faPlus} className='mr-1.5' aria-hidden='true' />
-                Write in
+                Write in an item
               </button>
             )}
           </div>
