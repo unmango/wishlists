@@ -92,12 +92,16 @@ _Avoid_: contribute, pledge, join
 The amount one gift-giver puts into a group gift, set only by that gift-giver and optional. When the item has a price and a set quantity, the shares are counted against it to show what's still needed, and a group gift whose shares reach the price is covered. Going over the price is allowed. A gift-giver who leaves takes their share with them. Visible to every member except the owner.
 _Avoid_: contribution, pledge, split, amount
 
+**Buying note**:
+A short, optional note on a taken copy saying what the gift-giver is getting, such as which of several books. A group gift's copy carries one buying note that anyone in it may change. Taking the copy away clears its buying note. Visible to every member except the owner; the owner's own text on an item is its notes, not a buying note.
+_Avoid_: note, comment, gift note
+
 **Good for a group gift**:
 A flag the owner sets on an item they'd welcome group gifts for. Only a hint: a gift-giver may still mark a copy bought alone.
 _Avoid_: group item, expensive
 
 **Surprise me**:
-A setting a gift-giver turns on to keep other gift-givers' names out of their own view, on every wishlist. Copies others took still show as taken, and a group gift shows how many are in it and the total of their shares. The gift-giver's own marks and share still show as theirs.
+A setting a gift-giver turns on to keep other gift-givers' names out of their own view, on every wishlist. Copies others took still show as taken, and a group gift shows how many are in it and the total of their shares. The gift-giver's own marks and share still show as theirs. Buying notes still show, without names.
 _Avoid_: secret mark, anonymous, hidden
 
 **Installed app**:
