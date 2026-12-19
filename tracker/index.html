@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Wishlists rollout tracker</title>
+    <meta property="og:title" content="Wishlists rollout tracker" />
+    <meta property="og:description" content="Follow one feature from idea to your phone." />
     <style>
       /* Copied from src/web/index.css. */
       :root {
@@ -100,6 +102,39 @@
       a {
         color: var(--primary);
         font-weight: 700;
+      }
+      /* The build screenshots this layout for link previews. */
+      body.card {
+        display: grid;
+        align-items: center;
+        min-height: 100vh;
+      }
+      .card main {
+        max-width: none;
+        padding: 56px;
+      }
+      .card h1 {
+        font-size: 3.4rem;
+        margin: 0 0 3rem;
+      }
+      .card ol {
+        display: flex;
+      }
+      .card li {
+        flex: 1;
+        flex-direction: column;
+        text-align: center;
+        font-size: 1.3rem;
+        padding: 1.5rem 0.5rem;
+        border: 0;
+      }
+      .card .dot {
+        width: 4rem;
+        height: 4rem;
+        font-size: 1.6rem;
+      }
+      .card main > a {
+        display: none;
       }
     </style>
     <script type="module" src="./main.js"></script>

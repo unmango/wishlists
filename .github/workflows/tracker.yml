@@ -4,6 +4,14 @@ on:
   push:
     branches: [main]
     paths: [tracker/**, .github/workflows/tracker.yml]
+  # Rebuilds keep each issue's link preview current.
+  issues:
+    types: [opened, closed, reopened, labeled, unlabeled, edited]
+  release:
+    types: [published]
+  # Catches the steps no event here reports: PRs, the cluster's pin, and the live app.
+  schedule:
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -17,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      issues: read
+      pull-requests: read
       pages: write
       id-token: write
     environment:
@@ -24,8 +34,11 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node tracker/build.js _site
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: tracker
+          path: _site
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
