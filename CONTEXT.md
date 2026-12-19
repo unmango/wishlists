@@ -96,6 +96,10 @@ _Avoid_: contribution, pledge, split, amount
 A flag the owner sets on an item they'd welcome group gifts for. Only a hint: a gift-giver may still mark a copy bought alone.
 _Avoid_: group item, expensive
 
+**Surprise me**:
+A setting a gift-giver turns on to keep other gift-givers' names out of their own view, on every wishlist. Copies others took still show as taken, and a group gift shows how many are in it and the total of their shares. The gift-giver's own marks and share still show as theirs.
+_Avoid_: secret mark, anonymous, hidden
+
 **Installed app**:
 Wishlists added to a phone's home screen, with its own icon and name. It opens without the browser bar.
 _Avoid_: PWA, web app, home screen shortcut
