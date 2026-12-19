@@ -207,6 +207,25 @@ public sealed class GroupGiftsApiTests(AppFixture app)
 		Assert.Equal([null, 15.5m], await SharesSeenByAsync(dee, setup));
 	}
 
+	[Fact]
+	public async Task What_im_buying_shows_my_own_share_in_each_group_gift() {
+		var setup = await OwnerWantsAsync(quantity: 1, goodForGroupGift: true);
+		var (groupGiftId, bob, cy, _) = await GroupGiftAsync(setup);
+		async Task<decimal?> MyShareAsync(HttpClient client) =>
+			Assert.Single((await client.GetFromJsonAsync<List<MyPurchase>>("/api/purchases/mine", Ct))!).Share;
+
+		Assert.Null(await MyShareAsync(bob.Client));
+		await SetShareAsync(bob.Client, setup, groupGiftId, 20m);
+		await SetShareAsync(cy.Client, setup, groupGiftId, 15.5m);
+		Assert.Equal(20m, await MyShareAsync(bob.Client));
+		Assert.Equal(15.5m, await MyShareAsync(cy.Client));
+
+		await SetShareAsync(bob.Client, setup, groupGiftId, 25m);
+		Assert.Equal(25m, await MyShareAsync(bob.Client));
+		await SetShareAsync(bob.Client, setup, groupGiftId, null);
+		Assert.Null(await MyShareAsync(bob.Client));
+	}
+
 	[Theory]
 	[InlineData("0")]
 	[InlineData("-5")]

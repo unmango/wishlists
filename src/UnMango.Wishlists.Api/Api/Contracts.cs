@@ -124,6 +124,7 @@ public sealed record GiftWishlist(
 /// <param name="OtherCount">How many others are in the group gift.</param>
 /// <param name="OwnerWantsFewer">The owner lowered the quantity below the copies gift-givers took.</param>
 /// <param name="Copy">Which of my own copies of the item this is, counted from zero; null for a group gift.</param>
+/// <param name="Share">What I put into the group gift, when I set one.</param>
 public sealed record MyPurchase(
 	Guid WishlistId,
 	Guid OwnerId,
@@ -139,7 +140,8 @@ public sealed record MyPurchase(
 	bool OwnerWantsFewer,
 	int OtherCount,
 	string? BuyingNote,
-	int? Copy);
+	int? Copy,
+	decimal? Share);
 
 /// <summary>Where members check whether Wishlists is up. Both are null until the maintainer sets one up.</summary>
 /// <param name="Badge">The Gatus health badge for the Wishlists endpoint, a plain SVG image.</param>
