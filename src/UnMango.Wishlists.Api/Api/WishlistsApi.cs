@@ -90,6 +90,20 @@ internal static partial class WishlistsApi
 				return await MeAsync(session, member, cancellationToken) is { } me ? TypedResults.Ok(me) : TypedResults.Unauthorized();
 			});
 
+			endpoints.MapPut("/me/surprise-me", async Task<Results<Ok<Me>, UnauthorizedHttpResult>> (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromBody] ChooseSurpriseMe req,
+				CancellationToken cancellationToken
+			) => {
+				var stream = await session.Events.FetchForWriting<MemberView>(user.MemberId, cancellationToken);
+				var chosen = new SurpriseMeChosen(req.On);
+				stream.AppendOne(chosen);
+				await session.SaveChangesAsync(cancellationToken);
+				var member = stream.Aggregate?.Apply(chosen);
+				return await MeAsync(session, member, cancellationToken) is { } me ? TypedResults.Ok(me) : TypedResults.Unauthorized();
+			});
+
 			endpoints.MapGet("/members", async Task<Ok<IReadOnlyList<Member>>> (
 				[FromServices] IQuerySession session,
 				CancellationToken cancellationToken
@@ -126,6 +140,7 @@ internal static partial class WishlistsApi
 
 				var wishlists = await session.LoadManyAsync<WishlistView>(cancellationToken, mine.Select(x => x.WishlistId));
 				var names = await NamesAsync(session, cancellationToken);
+				var surpriseMe = await SurpriseMeAsync(session, memberId, cancellationToken);
 				var purchasesByWishlist = mine.ToDictionary(x => x.WishlistId);
 
 				IReadOnlyList<MyPurchase> result = wishlists
@@ -136,11 +151,14 @@ internal static partial class WishlistsApi
 						return purchasesByWishlist[w.Id].CopiesOf(i.Id)
 							.Select((c, index) => (Copy: c, Extra: index >= i.Quantity))
 							.Where(x => x.Copy.MemberIds.Contains(memberId))
-							.Select(x => new MyPurchase(
-								w.Id, w.OwnerId, names.GetValueOrDefault(w.OwnerId, ""), i.Id, i.Name, i.Link, i.Price, i.Removed,
-								ThumbnailPath.For(i), x.Copy.GroupGiftId,
-								x.Copy.MemberIds.Where(m => m != memberId).Select(m => names.GetValueOrDefault(m, "")).ToList(),
-								x.Extra));
+							.Select(x => {
+								var others = x.Copy.MemberIds.Where(m => m != memberId).ToList();
+								return new MyPurchase(
+									w.Id, w.OwnerId, names.GetValueOrDefault(w.OwnerId, ""), i.Id, i.Name, i.Link, i.Price, i.Removed,
+									ThumbnailPath.For(i), x.Copy.GroupGiftId,
+									surpriseMe ? [] : others.Select(m => names.GetValueOrDefault(m, "")).ToList(),
+									x.Extra, others.Count);
+							});
 					}))
 					.ToList();
 
@@ -330,6 +348,11 @@ internal static partial class WishlistsApi
 
 				var purchases = await session.LoadAsync<PurchasesView>(wishlist.PurchasesId, cancellationToken);
 				var names = await NamesAsync(session, cancellationToken);
+				var surpriseMe = await SurpriseMeAsync(session, user.MemberId, cancellationToken);
+				// Surprise me keeps everyone but the viewer nameless, down to the ids, and keeps their shares for the total.
+				Giver ToGiver(TakenCopy c, Guid m) => surpriseMe && m != user.MemberId
+					? new Giver(null, null, c.ShareOf(m))
+					: new Giver(m, names.GetValueOrDefault(m, ""), c.ShareOf(m));
 
 				var items = wishlist.Items
 					.Select(x => (Item: x, Copies: purchases?.CopiesOf(x.Id).ToList() ?? []))
@@ -338,7 +361,7 @@ internal static partial class WishlistsApi
 						x.Item.Id, x.Item.Name, x.Item.Link, x.Item.Price, x.Item.Notes, x.Item.ReallyWant, x.Item.Removed,
 						ThumbnailPath.For(x.Item), x.Item.Quantity, x.Item.GoodForGroupGift,
 						x.Copies
-							.Select(c => new GiftCopy(c.GroupGiftId, c.MemberIds.Select(m => new Giver(m, names.GetValueOrDefault(m, ""), c.ShareOf(m))).ToList()))
+							.Select(c => new GiftCopy(c.GroupGiftId, c.MemberIds.Select(m => ToGiver(c, m)).ToList()))
 							.ToList()))
 					.ToList();
 
@@ -488,6 +511,9 @@ internal static partial class WishlistsApi
 	private static async Task<Dictionary<Guid, string>> NamesAsync(IQuerySession session, CancellationToken cancellationToken) =>
 		(await session.Query<MemberView>().ToListAsync(cancellationToken)).ToDictionary(x => x.Id, x => x.DisplayName);
 
+	private static async Task<bool> SurpriseMeAsync(IQuerySession session, Guid memberId, CancellationToken cancellationToken) =>
+		(await session.LoadAsync<MemberView>(memberId, cancellationToken))?.SurpriseMe ?? false;
+
 	private static ProblemHttpResult OwnerForbidden() => TypedResults.Problem(
 		statusCode: StatusCodes.Status403Forbidden,
 		title: "You can't see or change bought marks on your own wishlist.");
@@ -497,7 +523,8 @@ internal static partial class WishlistsApi
 		if (member is null || await OwnWishlistAsync(session, member.Id, cancellationToken) is not { } wishlist) return null;
 		var appearance = member.Appearance is { } a ? new Appearance(a.ThemeId, a.Mode) : null;
 		return new Me(
-			member.Id, member.Email, member.DisplayName, member.AvatarUrl, wishlist.Id, appearance, member.GoogleName, member.ChosenName);
+			member.Id, member.Email, member.DisplayName, member.AvatarUrl, wishlist.Id, appearance, member.GoogleName, member.ChosenName,
+			member.SurpriseMe);
 	}
 
 	private static Task<WishlistView?> OwnWishlistAsync(IQuerySession session, Guid memberId, CancellationToken cancellationToken) =>

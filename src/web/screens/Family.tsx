@@ -29,7 +29,7 @@ export function Family({ me }: { me: Me }) {
         </div>
         <button
           type='button'
-          aria-label='You: display name, appearance and sign out'
+          aria-label='You: display name, appearance, Surprise me and sign out'
           aria-haspopup='dialog'
           onClick={() => setYouOpen(true)}
           className='rounded-full'

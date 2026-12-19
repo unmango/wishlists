@@ -21,6 +21,14 @@ function note(item: MyPurchase, ownerName: string) {
   return undefined;
 }
 
+/** Who else is in my group gift. Surprise me leaves out their names, so this counts them instead. */
+function groupGiftWith(item: MyPurchase) {
+  if (item.others.length > 0) return `Group gift with ${item.others.map(x => x.split(' ')[0]).join(', ')}`;
+  const count = toNumber(item.otherCount) ?? 0;
+  if (count === 0) return 'Group gift, nobody else in it yet';
+  return `Group gift with ${count} ${count === 1 ? 'other' : 'others'}`;
+}
+
 export function Buying() {
   const readOnly = !!useReadOnly();
   const { data, error, isLoading, mutate } = useMyPurchases(readOnly);
@@ -69,9 +77,7 @@ export function Buying() {
                           </span>
                           {item.groupGiftId && (
                             <span className='text-[13px] text-soft'>
-                              {item.others.length > 0
-                                ? `Group gift with ${item.others.map(x => x.split(' ')[0]).join(', ')}`
-                                : 'Group gift, nobody else in it yet'}
+                              {groupGiftWith(item)}
                             </span>
                           )}
                         </div>
