@@ -89,6 +89,37 @@ public sealed class ThumbnailApiTests(AppFixture app)
 	}
 
 	[Fact]
+	public async Task A_write_in_with_a_shop_link_gets_a_thumbnail_and_a_new_one_for_a_new_link() {
+		var (page, _) = Shop();
+		var (newPage, _) = Shop();
+		var (_, ada) = await app.JoinAsync("Ada");
+		var (_, bob) = await app.JoinAsync("Bob");
+		var (_, cy) = await app.JoinAsync("Cy");
+		var adaList = (await ada.GetFromJsonAsync<Me>("/api/me", Ct))!.WishlistId;
+		var writeIns = $"/api/wishlists/{adaList}/write-ins";
+		var response = await bob.PostAsJsonAsync(writeIns, new WriteInRequest("Puzzle", page, null, null), Ct);
+		var itemId = Guid.Parse(response.Headers.Location!.OriginalString.Split('/')[^1]);
+
+		async Task<string> ThumbnailAsync(Func<string?, bool> done) {
+			var deadline = DateTime.UtcNow.AddSeconds(15);
+			while (true) {
+				var list = await cy.GetFromJsonAsync<GiftWishlist>($"/api/wishlists/{adaList}", Ct);
+				if (list!.WriteIns.Single().Thumbnail is var thumbnail && done(thumbnail)) return thumbnail!;
+				if (DateTime.UtcNow > deadline) Assert.Fail($"Timed out waiting on write-in {itemId}");
+				await Task.Delay(100, Ct);
+			}
+		}
+
+		var first = await ThumbnailAsync(x => x is not null);
+		Assert.StartsWith($"/api/items/{itemId}/thumbnail", first);
+		var image = await cy.GetAsync(first, Ct);
+		Assert.Equal(HttpStatusCode.OK, image.StatusCode);
+
+		await bob.PutAsJsonAsync($"{writeIns}/{itemId}", new WriteInRequest("Puzzle", newPage, null, null), Ct);
+		Assert.NotEqual(first, await ThumbnailAsync(x => x is not null && x != first));
+	}
+
+	[Fact]
 	public async Task The_thumbnail_is_proxied_as_a_private_cached_image() {
 		var (page, _) = Shop();
 		var (_, ada) = await app.JoinAsync("Ada");

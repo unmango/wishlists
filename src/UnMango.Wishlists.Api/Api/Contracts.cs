@@ -50,6 +50,25 @@ public sealed record ItemRequest(
 	bool? GoodForGroupGift = null,
 	bool? OpenEnded = null);
 
+/// <summary>A write-in a gift-giver saves on someone else's wishlist: an item's fields, less "really want".</summary>
+/// <param name="Quantity">Defaults to one, or to the write-in's current quantity on an edit.</param>
+/// <param name="ReallyWant">Only the owner says what they really want, so the API refuses true.</param>
+/// <param name="GettingIt">On adding, also marks one copy bought for the writer. Edits ignore it.</param>
+/// <param name="OpenEnded">Gift-givers may take any number of copies. Defaults to false, or to the write-in's current setting on an edit.</param>
+public sealed record WriteInRequest(
+	string Name,
+	string? Link,
+	decimal? Price,
+	string? Notes,
+	int? Quantity = null,
+	bool? GoodForGroupGift = null,
+	bool ReallyWant = false,
+	bool GettingIt = false,
+	bool? OpenEnded = null)
+{
+	public ItemRequest AsItem() => new(Name, Link, Price, Notes, ReallyWant, Quantity, GoodForGroupGift, OpenEnded);
+}
+
 /// <summary>Takes a free copy for a group gift, or with <paramref name="FromMine" /> opens a copy I marked bought to others.</summary>
 /// <param name="Copy">With <paramref name="FromMine" />, which of my own copies of the item to open, counted from zero.</param>
 public sealed record StartGroupGift(bool FromMine = false, int Copy = 0);
@@ -94,6 +113,8 @@ public sealed record OwnItem(
 public sealed record OwnWishlist(Guid Id, string? Title, IReadOnlyList<OwnItem> Items);
 
 /// <summary>An item as a gift-giver sees it.</summary>
+/// <param name="RemovedByOwner">On a write-in, whether its writer removed it.</param>
+/// <param name="Writer">Who wrote in this item, on a write-in. Null on the owner's items.</param>
 public sealed record GiftItem(
 	Guid Id,
 	string Name,
@@ -106,7 +127,8 @@ public sealed record GiftItem(
 	int Quantity,
 	bool GoodForGroupGift,
 	IReadOnlyList<GiftCopy> Copies,
-	bool OpenEnded);
+	bool OpenEnded,
+	Giver? Writer = null);
 
 /// <summary>A taken copy: one gift-giver's, or a group gift's when it has a <paramref name="GroupGiftId" />.</summary>
 /// <param name="BuyingNote">What the gift-givers on this copy are getting, when they said.</param>
@@ -118,12 +140,14 @@ public sealed record GiftCopy(Guid? GroupGiftId, IReadOnlyList<Giver> Givers, st
 public sealed record Giver(Guid? Id, string? Name, decimal? Share = null);
 
 /// <summary>A wishlist as a gift-giver sees it.</summary>
+/// <param name="WriteIns">What gift-givers wrote in on the wishlist, newest first. The owner never sees these.</param>
 public sealed record GiftWishlist(
 	Guid Id,
 	string? Title,
 	Guid OwnerId,
 	string OwnerName,
-	IReadOnlyList<GiftItem> Items);
+	IReadOnlyList<GiftItem> Items,
+	IReadOnlyList<GiftItem> WriteIns);
 
 /// <summary>A copy the signed-in member took on someone else's list, alone or in a group gift.</summary>
 /// <param name="Others">The names of everyone else in the group gift, or none when the member has Surprise me on.</param>
@@ -131,6 +155,9 @@ public sealed record GiftWishlist(
 /// <param name="OwnerWantsFewer">The owner lowered the quantity below the copies gift-givers took.</param>
 /// <param name="Copy">Which of my own copies of the item this is, counted from zero; null for a group gift.</param>
 /// <param name="Share">What I put into the group gift, when I set one.</param>
+/// <param name="RemovedByOwner">On a write-in, whether its writer removed it.</param>
+/// <param name="WriteIn">Whether a gift-giver wrote in the item rather than the owner adding it.</param>
+/// <param name="WriterName">Who wrote in the item, or null on the owner's items or when the member has Surprise me on.</param>
 public sealed record MyPurchase(
 	Guid WishlistId,
 	Guid OwnerId,
@@ -147,7 +174,9 @@ public sealed record MyPurchase(
 	int OtherCount,
 	string? BuyingNote,
 	int? Copy,
-	decimal? Share);
+	decimal? Share,
+	bool WriteIn = false,
+	string? WriterName = null);
 
 /// <summary>Where members check whether Wishlists is up. Both are null until the maintainer sets one up.</summary>
 /// <param name="Badge">The Gatus health badge for the Wishlists endpoint, a plain SVG image.</param>

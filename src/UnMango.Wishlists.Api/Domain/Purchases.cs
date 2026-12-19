@@ -30,6 +30,53 @@ public sealed record ShareSet(Guid GroupGiftId, Guid MemberId, decimal? Share);
 /// </summary>
 public sealed record BuyingNoteSet(Guid ItemId, Guid MemberId, Guid? GroupGiftId, int Copy, string? Note);
 
+/// <summary>
+/// A gift-giver wrote in an item on someone else's wishlist. It lives in the purchases stream, so the owner never loads it.
+/// </summary>
+public sealed record WriteInAdded(
+	Guid ItemId,
+	Guid WriterId,
+	string Name,
+	string? Link,
+	decimal? Price,
+	string? Notes,
+	int Quantity,
+	bool GoodForGroupGift,
+	bool OpenEnded)
+{
+	public WishlistItem ToItem() =>
+		WishlistItem.From(new ItemAdded(ItemId, Name, Link, Price, Notes, false, null, Quantity, GoodForGroupGift, OpenEnded));
+}
+
+/// <summary>The writer changed their write-in.</summary>
+public sealed record WriteInEdited(
+	Guid ItemId,
+	string Name,
+	string? Link,
+	decimal? Price,
+	string? Notes,
+	int Quantity,
+	bool GoodForGroupGift,
+	bool OpenEnded)
+{
+	public ItemEdited ToItemEdited() => new(ItemId, Name, Link, Price, Notes, false, Quantity, GoodForGroupGift, OpenEnded);
+}
+
+/// <summary>The writer removed their write-in. Gift-givers holding a copy still see it.</summary>
+public sealed record WriteInRemoved(Guid ItemId);
+
+/// <summary>
+/// A thumbnail found on the page at <paramref name="Link" /> for a write-in. Views apply events from any stream, so a write-in
+/// can't share <see cref="ItemThumbnailFound" /> with the owner's items.
+/// </summary>
+public sealed record WriteInThumbnailFound(Guid ItemId, string Link, string ImageUrl)
+{
+	public ItemThumbnailFound ToItemThumbnailFound() => new(ItemId, Link, ImageUrl);
+}
+
+/// <summary>An item a gift-giver wrote in. Its copies are taken copies like any item's, under the item's id.</summary>
+public sealed record WriteIn(Guid WriterId, WishlistItem Item);
+
 /// <summary>One taken copy of an item: one gift-giver's, or a group gift's when it has a <paramref name="GroupGiftId" />.</summary>
 /// <param name="Shares">Each gift-giver's share in a group gift, for those who set one.</param>
 /// <param name="BuyingNote">What the gift-givers on this copy are getting. The API never shows it to the owner.</param>
@@ -57,6 +104,12 @@ public sealed record TakenCopy(
 
 public sealed record PurchasesView(Guid Id, Guid WishlistId, IReadOnlyList<TakenCopy> Copies)
 {
+	/// <summary>Write-ins, newest first, removed ones too.</summary>
+	public IReadOnlyList<WriteIn> WriteIns { get; init; } = [];
+
+	/// <summary>Finds a write-in even if its writer removed it.</summary>
+	public WriteIn? FindWriteIn(Guid itemId) => WriteIns.FirstOrDefault(x => x.Item.Id == itemId);
+
 	public IEnumerable<TakenCopy> CopiesOf(Guid itemId) => Copies.Where(x => x.ItemId == itemId);
 
 	/// <summary>Whether the item has a copy nobody took yet. An open-ended item always has one.</summary>
@@ -120,6 +173,18 @@ public sealed record PurchasesView(Guid Id, Guid WishlistId, IReadOnlyList<Taken
 
 	public PurchasesView Apply(BuyingNoteSet e) =>
 		CopyForNote(e.ItemId, e.MemberId, e.GroupGiftId, e.Copy) is { } copy ? Replace(copy, copy with { BuyingNote = e.Note }) : this;
+
+	public PurchasesView Apply(WriteInAdded e) => this with { WriteIns = [new(e.WriterId, e.ToItem()), ..WriteIns] };
+
+	public PurchasesView Apply(WriteInEdited e) => MapWriteIn(e.ItemId, x => x.Apply(e.ToItemEdited()));
+
+	public PurchasesView Apply(WriteInRemoved e) => MapWriteIn(e.ItemId, x => x with { Removed = true });
+
+	public PurchasesView Apply(WriteInThumbnailFound e) => MapWriteIn(e.ItemId, x => x.Apply(e.ToItemThumbnailFound()));
+
+	private PurchasesView MapWriteIn(Guid itemId, Func<WishlistItem, WishlistItem> change) => this with {
+		WriteIns = WriteIns.Select(x => x.Item.Id == itemId ? x with { Item = change(x.Item) } : x).ToList(),
+	};
 
 	private PurchasesView Replace(TakenCopy copy, TakenCopy replacement) =>
 		this with { Copies = Copies.Select(x => ReferenceEquals(x, copy) ? replacement : x).ToList() };

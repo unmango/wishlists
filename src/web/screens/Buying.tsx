@@ -15,9 +15,12 @@ function groupByOwner(purchases: MyPurchase[]) {
   return [...groups.values()];
 }
 
-/** What the owner changed since I took the copy, if anything. */
+/** What the owner, or a write-in's writer, changed since I took the copy, if anything. */
 function note(item: MyPurchase, ownerName: string) {
   const owner = ownerName.split(' ')[0];
+  if (item.removedByOwner && item.writeIn) {
+    return `Removed by ${item.writerName ? firstName(item.writerName) : 'someone'}`;
+  }
   if (item.removedByOwner) return `${owner} removed this from their list`;
   if (item.ownerWantsFewer) return `${owner} now wants fewer of these`;
   return undefined;
@@ -46,6 +49,11 @@ function PurchaseRow({ item, ownerName }: { item: MyPurchase; ownerName: string 
           >
             {item.name}
           </span>
+          {item.writeIn && (
+            <span className='self-start rounded-md bg-chip px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-soft uppercase'>
+              Write-in
+            </span>
+          )}
           <span className={`text-[13px] ${note(item, ownerName) ? 'text-accent' : 'text-muted'}`}>
             {note(item, ownerName) ?? linkHost(item.link) ?? 'No link'}
           </span>
