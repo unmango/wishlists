@@ -118,7 +118,7 @@ function CopyLine({ copy, copyNumber, me, label, canChipIn, busy, act }: CopyPro
       note={copy.buyingNote}
       editable={mine}
       busy={busy}
-      save={next => act({ kind: 'note', note: next, groupGiftId: copy.groupGiftId ?? null, copy: copyNumber })}
+      save={next => act({ kind: 'buyingNote', note: next, groupGiftId: copy.groupGiftId ?? null, copy: copyNumber })}
     />
   );
 
@@ -185,13 +185,18 @@ function CopyLine({ copy, copyNumber, me, label, canChipIn, busy, act }: CopyPro
           <button
             type='button'
             disabled={busy}
-            onClick={() => act({ kind: 'start', fromMine: true })}
+            onClick={() => act({ kind: 'start', fromMine: true, copy: copyNumber })}
             className={chip}
           >
             Open it to others
           </button>
         )}
-        <button type='button' disabled={busy} onClick={() => act({ kind: 'unmark' })} className={chip}>
+        <button
+          type='button'
+          disabled={busy}
+          onClick={() => act({ kind: 'unmark', copy: copyNumber })}
+          className={chip}
+        >
           Undo
         </button>
       </div>

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.AspNetCore.Http;
 using UnMango.Wishlists.Api.Api;
 
 namespace UnMango.Wishlists.Api.Tests;
@@ -71,7 +72,9 @@ public sealed class BuyingNotesApiTests(AppFixture app)
 		await bob.PutAsync(setup.Bought, null, Ct);
 		var tooLong = new string('a', 201);
 
-		Assert.Equal(HttpStatusCode.BadRequest, await SetSoloAsync(bob, setup, tooLong));
+		var problem = await bob.PutAsJsonAsync(setup.SoloNote, new SetBuyingNote(tooLong), Ct);
+		Assert.Equal(HttpStatusCode.BadRequest, problem.StatusCode);
+		Assert.Contains("buyingNote", (await problem.Content.ReadFromJsonAsync<HttpValidationProblemDetails>(Ct))!.Errors.Keys);
 		Assert.Equal(HttpStatusCode.BadRequest, (await bob.PutAsJsonAsync(setup.Bought, new MarkBought(tooLong), Ct)).StatusCode);
 		Assert.Equal([null], await NotesSeenByAsync(bob, setup));
 	}
@@ -113,6 +116,34 @@ public sealed class BuyingNotesApiTests(AppFixture app)
 		await bob.PutAsync(setup.Bought, null, Ct);
 
 		Assert.Equal([null], await NotesSeenByAsync(bob, setup));
+	}
+
+	[Fact]
+	public async Task Unmarking_my_second_copy_keeps_my_first_copy_s_buying_note() {
+		var setup = await OwnerWantsAsync(quantity: 3);
+		var (_, bob) = await app.JoinAsync("Bob");
+		await MarkAsync(bob, setup, "Book one");
+		await MarkAsync(bob, setup, "Book two");
+		await MarkAsync(bob, setup, "Book three");
+
+		Assert.Equal(HttpStatusCode.NoContent, (await bob.DeleteAsync($"{setup.Bought}?copy=1", Ct)).StatusCode);
+
+		Assert.Equal(["Book one", "Book three"], await NotesSeenByAsync(bob, setup));
+		Assert.Equal(HttpStatusCode.Conflict, (await bob.DeleteAsync($"{setup.Bought}?copy=2", Ct)).StatusCode);
+	}
+
+	[Fact]
+	public async Task Opening_my_copy_to_others_keeps_its_buying_note() {
+		var setup = await OwnerWantsAsync(quantity: 2);
+		var (_, bob) = await app.JoinAsync("Bob");
+		await MarkAsync(bob, setup, "Book one");
+		await MarkAsync(bob, setup, "Book two");
+
+		var response = await bob.PostAsJsonAsync(setup.GroupGifts, new StartGroupGift(FromMine: true, Copy: 1), Ct);
+
+		Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+		var copies = Assert.Single((await bob.GetFromJsonAsync<GiftWishlist>($"/api/wishlists/{setup.WishlistId}", Ct))!.Items).Copies;
+		Assert.Equal([(false, "Book one"), (true, "Book two")], copies.Select(x => (x.GroupGiftId is not null, x.BuyingNote)));
 	}
 
 	[Fact]

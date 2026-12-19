@@ -43,7 +43,8 @@ public sealed record ItemRequest(
 	bool? GoodForGroupGift = null);
 
 /// <summary>Takes a free copy for a group gift, or with <paramref name="FromMine" /> opens a copy I marked bought to others.</summary>
-public sealed record StartGroupGift(bool FromMine = false);
+/// <param name="Copy">With <paramref name="FromMine" />, which of my own copies of the item to open, counted from zero.</param>
+public sealed record StartGroupGift(bool FromMine = false, int Copy = 0);
 
 /// <summary>Marks a copy bought, optionally saying what I'm getting.</summary>
 public sealed record MarkBought(string? BuyingNote = null);

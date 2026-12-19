@@ -58,10 +58,10 @@ function PurchaseRow({ item, ownerName }: { item: MyPurchase; ownerName: string 
           busy={action.isMutating}
           save={buyingNote =>
             void action.trigger({
-              kind: 'note',
+              kind: 'buyingNote',
               note: buyingNote,
               groupGiftId: item.groupGiftId ?? null,
-              copy: Number(item.copy ?? 0),
+              copy: toNumber(item.copy) ?? 0,
             })}
         />
         {action.error && (

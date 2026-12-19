@@ -747,7 +747,9 @@ export interface paths {
         post?: never;
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    copy?: number | string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1213,6 +1215,11 @@ export interface components {
         StartGroupGift: {
             /** @default false */
             fromMine: boolean;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            copy: number | string;
         };
         StatusPage: {
             url: null | string;

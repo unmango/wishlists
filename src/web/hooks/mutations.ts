@@ -101,11 +101,12 @@ export function useRenameWishlist() {
 
 /** What a gift-giver does to an item's copies. */
 export type GiftAction =
-  | { kind: 'mark' | 'unmark' }
-  | { kind: 'start'; fromMine: boolean }
+  | { kind: 'mark' }
+  | { kind: 'unmark'; copy: number }
+  | { kind: 'start'; fromMine: boolean; copy?: number }
   | { kind: 'chipIn' | 'leave'; groupGiftId: string }
   | { kind: 'share'; groupGiftId: string; share: number | null }
-  | { kind: 'note'; note: string | null; groupGiftId: string | null; copy: number };
+  | { kind: 'buyingNote'; note: string | null; groupGiftId: string | null; copy: number };
 
 /**
  * Marks a copy bought, unmarks it, starts or opens a group gift, chips in on one, leaves one, sets my share in one,
@@ -121,12 +122,14 @@ export function useGiftAction(wishlistId: string, itemId: string) {
           await client.PUT('/api/wishlists/{id}/items/{itemId}/bought', { params: { path } });
           break;
         case 'unmark':
-          await client.DELETE('/api/wishlists/{id}/items/{itemId}/bought', { params: { path } });
+          await client.DELETE('/api/wishlists/{id}/items/{itemId}/bought', {
+            params: { path, query: { copy: arg.copy } },
+          });
           break;
         case 'start':
           await client.POST('/api/wishlists/{id}/items/{itemId}/group-gifts', {
             params: { path },
-            body: { fromMine: arg.fromMine },
+            body: { fromMine: arg.fromMine, copy: arg.copy ?? 0 },
           });
           break;
         case 'chipIn':
@@ -143,7 +146,7 @@ export function useGiftAction(wishlistId: string, itemId: string) {
             body: { share: arg.share },
           });
           break;
-        case 'note':
+        case 'buyingNote':
           if (arg.groupGiftId) {
             await client.PUT('/api/wishlists/{id}/items/{itemId}/group-gifts/{groupGiftId}/buying-note', {
               params: { path: { ...path, groupGiftId: arg.groupGiftId } },

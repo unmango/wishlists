@@ -134,7 +134,6 @@ internal static partial class WishlistsApi
 					.Where(w => w.OwnerId != memberId)
 					.OrderBy(w => names.GetValueOrDefault(w.OwnerId, ""))
 					.SelectMany(w => w.Items.SelectMany(i => {
-						var solos = purchasesByWishlist[w.Id].SolosOf(i.Id, memberId).ToList();
 						// The copies past the quantity are the extras: the last ones gift-givers took.
 						return purchasesByWishlist[w.Id].CopiesOf(i.Id)
 							.Select((c, index) => (Copy: c, Extra: index >= i.Quantity))
@@ -143,7 +142,7 @@ internal static partial class WishlistsApi
 								w.Id, w.OwnerId, names.GetValueOrDefault(w.OwnerId, ""), i.Id, i.Name, i.Link, i.Price, i.Removed,
 								ThumbnailPath.For(i), x.Copy.GroupGiftId,
 								x.Copy.MemberIds.Where(m => m != memberId).Select(m => names.GetValueOrDefault(m, "")).ToList(),
-								x.Extra, x.Copy.BuyingNote, x.Copy.GroupGiftId is null ? solos.IndexOf(x.Copy) : null));
+								x.Extra, x.Copy.BuyingNote, x.Copy.GroupGiftId is null ? purchasesByWishlist[w.Id].SolosOf(i.Id, memberId).ToList().IndexOf(x.Copy) : null));
 					}))
 					.ToList();
 
@@ -383,7 +382,7 @@ internal static partial class WishlistsApi
 				[FromRoute] Guid itemId,
 				[FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MarkBought? req,
 				CancellationToken cancellationToken
-			) => BuyingNote(req?.BuyingNote, out var note) is { } invalid
+			) => CleanBuyingNote(req?.BuyingNote, out var note) is { } invalid
 				? Task.FromResult<Results<NoContent, NotFound, ProblemHttpResult>>(invalid)
 				: ChangeMarksAsync(user, session, id, itemId, currentOnly: true, cancellationToken, (purchases, wishlistItem, memberId) => {
 					if (!purchases.HasFreeCopy(wishlistItem)) return null;
@@ -417,9 +416,10 @@ internal static partial class WishlistsApi
 				[FromServices] IDocumentSession session,
 				[FromRoute] Guid id,
 				[FromRoute] Guid itemId,
+				[FromQuery] int? copy,
 				CancellationToken cancellationToken
 			) => ChangeMarksAsync(user, session, id, itemId, currentOnly: false, cancellationToken, (purchases, _, memberId) =>
-				purchases.HoldsSolo(itemId, memberId) ? [new ItemUnmarked(itemId, memberId)] : []));
+				purchases.HoldsSolo(itemId, memberId) ? purchases.Unmark(itemId, memberId, copy ?? 0) : []));
 
 			item.MapPost("/group-gifts", (
 				ClaimsPrincipal user,
@@ -432,7 +432,12 @@ internal static partial class WishlistsApi
 				var started = new GroupGiftStarted(itemId, Guid.CreateVersion7(), memberId);
 				if (!req.FromMine) return purchases.HasFreeCopy(wishlistItem) ? [started] : null;
 				// Opening my copy to others swaps it for a group gift in one save, so the copy never counts as free.
-				return purchases.HoldsSolo(itemId, memberId) ? [new ItemUnmarked(itemId, memberId), started] : null;
+				if (purchases.Unmark(itemId, memberId, req.Copy) is not { } unmarked) return null;
+				// The group gift keeps the copy's buying note.
+				var note = purchases.SolosOf(itemId, memberId).ElementAt(req.Copy).BuyingNote;
+				return note is null
+					? [..unmarked, started]
+					: [..unmarked, started, new BuyingNoteSet(itemId, memberId, started.GroupGiftId, 0, note)];
 			}));
 
 			item.MapPut("/group-gifts/{groupGiftId:guid}", (
@@ -483,12 +488,13 @@ internal static partial class WishlistsApi
 	/// <summary>
 	/// Cleans a typed buying note into <paramref name="note" />, null when blank, or returns the problem with it.
 	/// </summary>
-	private static ProblemHttpResult? BuyingNote(string? typed, out string? note) {
+	private static ProblemHttpResult? CleanBuyingNote(string? typed, out string? note) {
 		note = Clean(typed);
+		// A validation problem, as ValidationProblem would send, fits the mark endpoints' result type.
 		return note is { Length: > MaxBuyingNoteLength }
-			? TypedResults.Problem(
-				statusCode: StatusCodes.Status400BadRequest,
-				title: $"Keep your buying note to {MaxBuyingNoteLength} characters.")
+			? TypedResults.Problem(new HttpValidationProblemDetails(new Dictionary<string, string[]> {
+				["buyingNote"] = [$"Keep your buying note to {MaxBuyingNoteLength} characters."],
+			}) { Status = StatusCodes.Status400BadRequest })
 			: null;
 	}
 
@@ -501,12 +507,13 @@ internal static partial class WishlistsApi
 		Guid? groupGiftId,
 		SetBuyingNote req,
 		CancellationToken cancellationToken
-	) => BuyingNote(req.Note, out var note) is { } invalid
+	) => CleanBuyingNote(req.Note, out var note) is { } invalid
 		? Task.FromResult<Results<NoContent, NotFound, ProblemHttpResult>>(invalid)
 		: ChangeMarksAsync(user, session, wishlistId, itemId, currentOnly: false, cancellationToken,
 			(purchases, _, memberId) =>
-				groupGiftId is null && !purchases.HoldsSolo(itemId, memberId) ? [] // Refused below.
-				: purchases.NotedCopy(itemId, memberId, groupGiftId, req.Copy) is not { } copy ? null
+				// No events for a member without a copy, so that `refuse` turns them down with a 403 rather than a conflict.
+				groupGiftId is null && !purchases.HoldsSolo(itemId, memberId) ? []
+				: purchases.CopyForNote(itemId, memberId, groupGiftId, req.Copy) is not { } copy ? null
 				: copy.BuyingNote == note ? []
 				: [new BuyingNoteSet(itemId, memberId, groupGiftId, req.Copy, note)],
 			refuse: (purchases, memberId) => (groupGiftId is { } id

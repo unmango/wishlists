@@ -81,7 +81,7 @@ export function BuyingNote({ note, editable, busy, save }: Props) {
         : <span className='flex-1' />}
       {editable && (
         <button type='button' disabled={busy} onClick={edit} className={chip}>
-          {note ? 'Edit note' : 'Add a buying note'}
+          {note ? 'Edit buying note' : 'Add a buying note'}
         </button>
       )}
     </div>
