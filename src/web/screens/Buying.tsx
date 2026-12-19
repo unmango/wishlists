@@ -52,6 +52,7 @@ function PurchaseRow({ item, ownerName }: { item: MyPurchase; ownerName: string 
           {item.groupGiftId && (
             <span className='text-[13px] text-soft'>
               {groupGiftWith(item)}
+              {item.share != null && ` · Your share ${formatPrice(item.share)}`}
             </span>
           )}
         </div>
@@ -83,7 +84,7 @@ function PurchaseRow({ item, ownerName }: { item: MyPurchase; ownerName: string 
 export function Buying() {
   const readOnly = !!useReadOnly();
   const { data, error, isLoading, mutate } = useMyPurchases(readOnly);
-  // The total leaves out group gifts: the app tracks who chips in, not how much.
+  // The total leaves out group gifts and counts only the copies I buy alone.
   const total = data?.reduce((sum, p) => sum + (p.groupGiftId ? 0 : (toNumber(p.price) ?? 0)), 0) ?? 0;
   const count = data?.length ?? 0;
   const eyebrow = data

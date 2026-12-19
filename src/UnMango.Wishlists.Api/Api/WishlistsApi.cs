@@ -160,7 +160,8 @@ internal static partial class WishlistsApi
 									ThumbnailPath.For(i), x.Copy.GroupGiftId,
 									surpriseMe ? [] : others.Select(m => names.GetValueOrDefault(m, "")).ToList(),
 									x.Extra, others.Count, x.Copy.BuyingNote,
-									x.Copy.GroupGiftId is null ? purchasesByWishlist[w.Id].SolosOf(i.Id, memberId).ToList().IndexOf(x.Copy) : null);
+									x.Copy.GroupGiftId is null ? purchasesByWishlist[w.Id].SolosOf(i.Id, memberId).ToList().IndexOf(x.Copy) : null,
+									x.Copy.ShareOf(memberId));
 							});
 					}))
 					.ToList();

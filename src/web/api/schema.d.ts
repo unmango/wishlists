@@ -1227,6 +1227,8 @@ export interface components {
             buyingNote: null | string;
             /** Format: int32 */
             copy: null | number | string;
+            /** Format: double */
+            share: null | number | string;
         };
         OwnItem: {
             /** Format: uuid */
