@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { toSort } from '../sorting/sorts';
 
-// Private windows and blocked site data make storage throw an error: then the setting lasts only for this visit.
+// Private windows and blocked site data make storage throw an error: then the app keeps the setting only for this visit.
 function read<T>(key: string, parse: (saved: string | null) => T): T {
   try {
     return parse(localStorage.getItem(key));
@@ -31,5 +31,5 @@ function useRemembered<T extends string | boolean>(key: string, parse: (saved: s
 /** The member's sort. */
 export const useSort = () => useRemembered('wishlists.sort', toSort);
 
-/** Whether the "Already taken" group on another member's wishlist is folded. It starts open. */
+/** Whether the "Already taken" group on another member's wishlist is folded. A device with no saved choice shows it open. */
 export const useTakenFolded = () => useRemembered('wishlists.takenFolded', saved => saved === 'true');

@@ -311,14 +311,14 @@ type ItemsProps = { items: GiftItem[]; wishlistId: string; ownerName: string; me
 
 /** Lists available items first, then taken items under a header that folds them, then the items the owner removed. */
 function Items({ items, sort, ...props }: ItemsProps) {
-  const { free, taken, removed } = takenGroups(items, sort);
+  const { available, taken, removed } = takenGroups(items, sort);
   const [folded, setFolded] = useTakenFolded();
   const row = (item: GiftItem) => <ItemRow key={item.id} item={item} {...props} />;
 
   return (
     <ul className={`${cardGrid} pt-1`}>
-      {free.map(row)}
-      {free.length === 0 && taken.length > 0 && folded && (
+      {available.map(row)}
+      {available.length === 0 && taken.length > 0 && folded && (
         <li className='col-span-full mx-1 text-muted'>Everything’s been taken.</li>
       )}
       {taken.length > 0 && (
