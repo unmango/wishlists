@@ -176,6 +176,37 @@
             "Quantity": 2,
             "GoodForGroupGift": false
           }
+        },
+        {
+          "type": "item_added",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.ItemAdded, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000c5",
+            "Name": "Gift card",
+            "Link": null,
+            "Price": 25,
+            "Notes": null,
+            "ReallyWant": false,
+            "Position": 0,
+            "Quantity": 1,
+            "GoodForGroupGift": true,
+            "OpenEnded": true
+          }
+        },
+        {
+          "type": "item_edited",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.ItemEdited, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000c5",
+            "Name": "Gift card",
+            "Link": null,
+            "Price": 25,
+            "Notes": "Any bookshop",
+            "ReallyWant": false,
+            "Quantity": 1,
+            "GoodForGroupGift": true,
+            "OpenEnded": true
+          }
         }
       ]
     },

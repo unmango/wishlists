@@ -5,7 +5,7 @@ import { copyState } from './copies';
 const me = 'me';
 const solo = (id: string) => ({ groupGiftId: null, givers: [{ id, name: id }] });
 
-function item(quantity: number, copies: GiftItem['copies']): GiftItem {
+function item(quantity: number, copies: GiftItem['copies'], openEnded = false): GiftItem {
   return {
     id: 'i',
     name: 'Board game',
@@ -18,6 +18,7 @@ function item(quantity: number, copies: GiftItem['copies']): GiftItem {
     quantity,
     goodForGroupGift: false,
     copies,
+    openEnded,
   };
 }
 
@@ -37,5 +38,19 @@ describe('copyState', () => {
   test('caps the taken count at the quantity for the progress label', () => {
     expect(copyState(item(1, [solo('bob'), solo(me)]), me).progress).toBe('1 of 1 taken');
     expect(copyState(item(3, [solo('bob')]), me).progress).toBe('1 of 3 taken');
+  });
+
+  test('always counts a copy of an open-ended item as free, however many gift-givers took one', () => {
+    const copies = Array.from({ length: 5 }, (_, i) => solo(`giver${i}`));
+    expect(copyState(item(1, copies, true), me)).toMatchObject({ taken: 5, free: true });
+    expect(copyState(item(1, [], true), me).free).toBe(true);
+  });
+
+  test('counts the gift-givers giving an open-ended item for the progress label', () => {
+    expect(copyState(item(1, [solo('bob'), solo('cy'), solo(me)], true), me).progress).toBe('3 giving');
+  });
+
+  test('never tells a gift-giver the owner wants fewer of an open-ended item', () => {
+    expect(copyState(item(1, [solo('bob'), solo(me), solo(me)], true), me).wantsFewer).toBe(false);
   });
 });

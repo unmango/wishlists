@@ -36,7 +36,10 @@ public sealed record Member(
 	string? WishlistTitle);
 
 /// <summary>An item the owner saves.</summary>
-/// <param name="Quantity">Defaults to one, or to the item's current quantity on an edit, for phones still on an older release.</param>
+/// <param name="Quantity">
+/// Defaults to one, or to the item's current quantity on an edit, for phones still on an older release. An open-ended item ignores it.
+/// </param>
+/// <param name="OpenEnded">Defaults to false, or to the item's current flag on an edit, for phones still on an older release.</param>
 public sealed record ItemRequest(
 	string Name,
 	string? Link,
@@ -44,7 +47,8 @@ public sealed record ItemRequest(
 	string? Notes,
 	bool ReallyWant,
 	int? Quantity = null,
-	bool? GoodForGroupGift = null);
+	bool? GoodForGroupGift = null,
+	bool? OpenEnded = null);
 
 /// <summary>Takes a free copy for a group gift, or with <paramref name="FromMine" /> opens a copy I marked bought to others.</summary>
 /// <param name="Copy">With <paramref name="FromMine" />, which of my own copies of the item to open, counted from zero.</param>
@@ -83,7 +87,8 @@ public sealed record OwnItem(
 	bool ReallyWant,
 	string? Thumbnail,
 	int Quantity,
-	bool GoodForGroupGift);
+	bool GoodForGroupGift,
+	bool OpenEnded);
 
 /// <summary>A wishlist as its owner sees it. Deliberately has no bought fields.</summary>
 public sealed record OwnWishlist(Guid Id, string? Title, IReadOnlyList<OwnItem> Items);
@@ -100,7 +105,8 @@ public sealed record GiftItem(
 	string? Thumbnail,
 	int Quantity,
 	bool GoodForGroupGift,
-	IReadOnlyList<GiftCopy> Copies);
+	IReadOnlyList<GiftCopy> Copies,
+	bool OpenEnded);
 
 /// <summary>A taken copy: one gift-giver's, or a group gift's when it has a <paramref name="GroupGiftId" />.</summary>
 /// <param name="BuyingNote">What the gift-givers on this copy are getting, when they said.</param>

@@ -47,7 +47,12 @@ describe('sortItems', () => {
 });
 
 describe('takenGroups', () => {
-  type Copied = Item & { quantity: number; copies: { groupGiftId: string | null }[]; removedByOwner: boolean };
+  type Copied = Item & {
+    quantity: number;
+    copies: { groupGiftId: string | null }[];
+    removedByOwner: boolean;
+    openEnded?: boolean;
+  };
   const solo = { groupGiftId: null };
   const withCopies = (name: string, price: number, taken = 0, quantity = 1, removedByOwner = false): Copied => ({
     ...item(name, false, price),
@@ -85,6 +90,11 @@ describe('takenGroups', () => {
   test('ties inside a group keep the owner’s order', () => {
     const tied = [withCopies('A', 10, 1), withCopies('B', 10), withCopies('C', 10, 1), withCopies('D', 10)];
     expect(groups(tied, 'priceLow')).toEqual({ free: ['B', 'D'], taken: ['A', 'C'], removed: [] });
+  });
+
+  test('keeps an open-ended item among the free ones, however many gift-givers took one', () => {
+    expect(groups([withCopies('A', 10, 1), { ...withCopies('B', 10, 5), openEnded: true }], 'order'))
+      .toEqual({ free: ['B'], taken: ['A'], removed: [] });
   });
 
   test('keeps a partly taken item among the free ones', () => {

@@ -15,6 +15,7 @@ public sealed record WishlistTitleCleared;
 /// Items that older releases stored have none, and applying them puts them at the bottom, so old wishlists keep oldest-first.
 /// </param>
 /// <param name="Quantity">How many copies the owner wants. Items that older releases stored have none, so they want one.</param>
+/// <param name="OpenEnded">Gift-givers may take any number of copies, and the item ignores its quantity. Items that older releases stored have none.</param>
 public sealed record ItemAdded(
 	Guid ItemId,
 	string Name,
@@ -24,7 +25,8 @@ public sealed record ItemAdded(
 	bool ReallyWant,
 	int? Position = null,
 	int Quantity = 1,
-	bool GoodForGroupGift = false);
+	bool GoodForGroupGift = false,
+	bool OpenEnded = false);
 
 public sealed record ItemEdited(
 	Guid ItemId,
@@ -34,7 +36,8 @@ public sealed record ItemEdited(
 	string? Notes,
 	bool ReallyWant,
 	int Quantity = 1,
-	bool GoodForGroupGift = false);
+	bool GoodForGroupGift = false,
+	bool OpenEnded = false);
 
 public sealed record ItemRemoved(Guid ItemId);
 
@@ -57,11 +60,13 @@ public sealed record WishlistItem(
 	bool Removed = false,
 	string? ThumbnailUrl = null,
 	int Quantity = 1,
-	bool GoodForGroupGift = false)
+	bool GoodForGroupGift = false,
+	bool OpenEnded = false)
 {
 	public static WishlistItem From(ItemAdded e) => new(e.ItemId, e.Name, e.Link, e.Price, e.Notes, e.ReallyWant) {
 		Quantity = e.Quantity,
 		GoodForGroupGift = e.GoodForGroupGift,
+		OpenEnded = e.OpenEnded,
 	};
 }
 
@@ -123,6 +128,7 @@ public sealed record WishlistView(
 					ReallyWant = e.ReallyWant,
 					Quantity = e.Quantity,
 					GoodForGroupGift = e.GoodForGroupGift,
+					OpenEnded = e.OpenEnded,
 					// The thumbnail belongs to the link: a new or cleared link takes it away.
 					ThumbnailUrl = x.Link == e.Link ? x.ThumbnailUrl : null,
 				}
