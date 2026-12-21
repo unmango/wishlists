@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.18](https://github.com/unmango/wishlists/compare/v0.1.17...v0.1.18) (2026-12-21)
+
+
+### Features
+
+* let gift-givers write in items on someone else's wishlist ([#625](https://github.com/unmango/wishlists/issues/625)) ([485970e](https://github.com/unmango/wishlists/commit/485970ecde5d3e3a267e9549bdceba76715a3c1d))
+
+
+### Bug Fixes
+
+* **web:** regenerate bun.nix for the latest bun.lock ([#633](https://github.com/unmango/wishlists/issues/633)) ([f689980](https://github.com/unmango/wishlists/commit/f6899804a87b7f25c440cd358daa4e93c18763ee))
+
+
+### Dependencies
+
+* update dependency marten to 10.3.0 ([#627](https://github.com/unmango/wishlists/issues/627)) ([afbeece](https://github.com/unmango/wishlists/commit/afbeece5e28334a530a43f75746aa5de0b039d63))
+
 ## [0.1.17](https://github.com/unmango/wishlists/compare/v0.1.16...v0.1.17) (2026-12-19)
 
 
