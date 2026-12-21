@@ -52,7 +52,8 @@ for (const { number } of issues) {
     '--window-size=1200,630',
     `--screenshot=${join(out, `${number}.png`)}`,
     pathToFileURL(card).href,
-  ], { stdio: 'ignore' });
+  // Chrome renders issue text, so it gets no token.
+  ], { stdio: 'ignore', env: { ...process.env, GITHUB_TOKEN: '' } });
   rmSync(card);
   console.log(`#${number}: ${progress}`);
 }
