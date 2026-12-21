@@ -3,6 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { getAll, lookUp, REPO } from './lookup.js';
 import { escape, stepper, summary, view } from './stepper.js';
 
@@ -17,9 +18,11 @@ const page = readFileSync(join(here, 'index.html'), 'utf8');
 writeFileSync(join(out, '404.html'), page);
 
 const month = new Date(Date.now() - 30 * 864e5).toISOString();
+// `since` filters by last update, so an old issue edited today needs the closed_at check too.
+const closed = await getAll(`${REPO}/issues?state=closed&since=${month}&per_page=100`);
 const issues = [
   ...await getAll(`${REPO}/issues?state=open&per_page=100`),
-  ...await getAll(`${REPO}/issues?state=closed&since=${month}&per_page=100`),
+  ...closed.filter(i => i.closed_at >= month),
 ].filter(i => !i.pull_request);
 
 for (const { number } of issues) {
@@ -35,8 +38,8 @@ for (const { number } of issues) {
     '<meta name="twitter:card" content="summary_large_image" />',
   ].join('\n    ');
   const html = page
-    .replace(/<meta property="og:[^]*?(?=\n\s*<style>)/, head)
-    .replace(/<main>.*<\/main>/, `<main>${main}</main>`);
+    .replace(/<meta property="og:[^]*?(?=\n\s*<style>)/, () => head)
+    .replace(/<main>.*<\/main>/, () => `<main>${main}</main>`);
   writeFileSync(join(out, `${number}.html`), html);
 
   // Without its script, the copy keeps the build's content for the screenshot.
@@ -48,7 +51,7 @@ for (const { number } of issues) {
     '--hide-scrollbars',
     '--window-size=1200,630',
     `--screenshot=${join(out, `${number}.png`)}`,
-    `file://${card}`,
+    pathToFileURL(card).href,
   ], { stdio: 'ignore' });
   rmSync(card);
   console.log(`#${number}: ${progress}`);
