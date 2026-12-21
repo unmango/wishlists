@@ -45,6 +45,7 @@ for (const { number } of issues) {
   // Without its script, the copy keeps the build's content for the screenshot.
   const card = join(out, `card-${number}.html`);
   writeFileSync(card, html.replace(/<script .*<\/script>/, '').replace('<body>', '<body class="card">'));
+  // Chrome renders issue text, so it gets no token.
   execFileSync(CHROME, [
     '--headless',
     '--no-sandbox',
@@ -52,7 +53,6 @@ for (const { number } of issues) {
     '--window-size=1200,630',
     `--screenshot=${join(out, `${number}.png`)}`,
     pathToFileURL(card).href,
-  // Chrome renders issue text, so it gets no token.
   ], { stdio: 'ignore', env: { ...process.env, GITHUB_TOKEN: '' } });
   rmSync(card);
   console.log(`#${number}: ${progress}`);
