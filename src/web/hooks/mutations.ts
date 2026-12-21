@@ -1,6 +1,13 @@
 import { useSWRConfig } from 'swr';
 import useSWRMutation from 'swr/mutation';
-import { type Appearance, defaultClient as client, type ItemRequest, type OwnItem, useMutate } from '../api';
+import {
+  type Appearance,
+  defaultClient as client,
+  type ItemRequest,
+  type OwnItem,
+  useMutate,
+  type WriteInRequest,
+} from '../api';
 import { forgetAppearance, rememberAppearance } from '../appearance/applyAppearance';
 
 // The hook's `error` holds errors instead of trigger() throwing them.
@@ -99,14 +106,60 @@ export function useRenameWishlist() {
   }, options);
 }
 
+/** Refreshes someone else's list after a change to a write-in, and again once the server has had time to find a new link's thumbnail. */
+function useRefreshWriteIns(wishlistId: string) {
+  const refresh = useRefreshMarks(wishlistId);
+  return async (link?: string | null) => {
+    await refresh();
+    if (link) setTimeout(() => void refresh(), thumbnailLookupMs);
+  };
+}
+
+/** Writes in an item on someone else's list. With `gettingIt`, also marks my copy bought. */
+export function useAddWriteIn(wishlistId: string) {
+  const refresh = useRefreshWriteIns(wishlistId);
+  return useSWRMutation(['add-write-in', wishlistId], async (_, { arg }: { arg: WriteInRequest }) => {
+    await client.POST('/api/wishlists/{id}/write-ins', { params: { path: { id: wishlistId } }, body: arg });
+    await refresh(arg.link);
+  }, options);
+}
+
+export function useEditWriteIn(wishlistId: string) {
+  const refresh = useRefreshWriteIns(wishlistId);
+  return useSWRMutation(
+    ['edit-write-in', wishlistId],
+    async (_, { arg }: { arg: { itemId: string; item: WriteInRequest } }) => {
+      await client.PUT('/api/wishlists/{id}/write-ins/{itemId}', {
+        params: { path: { id: wishlistId, itemId: arg.itemId } },
+        body: arg.item,
+      });
+      await refresh(arg.item.link);
+    },
+    options,
+  );
+}
+
+export function useRemoveWriteIn(wishlistId: string) {
+  const refresh = useRefreshWriteIns(wishlistId);
+  return useSWRMutation(['remove-write-in', wishlistId], async (_, { arg: itemId }: { arg: string }) => {
+    await client.DELETE('/api/wishlists/{id}/write-ins/{itemId}', { params: { path: { id: wishlistId, itemId } } });
+    await refresh();
+  }, options);
+}
+
 /** What a gift-giver does to an item's copies. */
 export type GiftAction =
-  | { kind: 'mark' | 'unmark' }
-  | { kind: 'start'; fromMine: boolean }
+  | { kind: 'mark' }
+  | { kind: 'unmark'; copy: number }
+  | { kind: 'start'; fromMine: boolean; copy?: number }
   | { kind: 'chipIn' | 'leave'; groupGiftId: string }
-  | { kind: 'share'; groupGiftId: string; share: number | null };
+  | { kind: 'share'; groupGiftId: string; share: number | null }
+  | { kind: 'buyingNote'; note: string | null; groupGiftId: string | null; copy: number };
 
-/** Marks a copy bought, unmarks it, starts or opens a group gift, chips in on one, leaves one or sets my share in one. */
+/**
+ * Marks a copy bought, unmarks it, starts or opens a group gift, chips in on one, leaves one, sets my share in one,
+ * or sets the buying note on a copy I'm on.
+ */
 export function useGiftAction(wishlistId: string, itemId: string) {
   const refresh = useRefreshMarks(wishlistId);
   return useSWRMutation(['gift-action', itemId], async (_, { arg }: { arg: GiftAction }) => {
@@ -117,12 +170,14 @@ export function useGiftAction(wishlistId: string, itemId: string) {
           await client.PUT('/api/wishlists/{id}/items/{itemId}/bought', { params: { path } });
           break;
         case 'unmark':
-          await client.DELETE('/api/wishlists/{id}/items/{itemId}/bought', { params: { path } });
+          await client.DELETE('/api/wishlists/{id}/items/{itemId}/bought', {
+            params: { path, query: { copy: arg.copy } },
+          });
           break;
         case 'start':
           await client.POST('/api/wishlists/{id}/items/{itemId}/group-gifts', {
             params: { path },
-            body: { fromMine: arg.fromMine },
+            body: { fromMine: arg.fromMine, copy: arg.copy ?? 0 },
           });
           break;
         case 'chipIn':
@@ -138,6 +193,19 @@ export function useGiftAction(wishlistId: string, itemId: string) {
             params: { path: { ...path, groupGiftId: arg.groupGiftId } },
             body: { share: arg.share },
           });
+          break;
+        case 'buyingNote':
+          if (arg.groupGiftId) {
+            await client.PUT('/api/wishlists/{id}/items/{itemId}/group-gifts/{groupGiftId}/buying-note', {
+              params: { path: { ...path, groupGiftId: arg.groupGiftId } },
+              body: { note: arg.note, copy: 0 },
+            });
+          } else {
+            await client.PUT('/api/wishlists/{id}/items/{itemId}/bought/buying-note', {
+              params: { path },
+              body: { note: arg.note, copy: arg.copy },
+            });
+          }
       }
     } finally {
       // Refresh even on a conflict, so the list shows who took the copy first.
@@ -178,5 +246,16 @@ export function useSetDisplayName() {
     if (!data) return;
     // Passing data keeps the signed-in member in place, as in useSetAppearance.
     await Promise.all([mutate(['/api/me'], data), mutate(['/api/members'])]);
+  }, options);
+}
+
+/** Turns Surprise me on or off, then reloads every wishlist and my purchases so the screens hide the names or bring them back. */
+export function useSetSurpriseMe() {
+  const mutate = useMutate();
+  return useSWRMutation('set-surprise-me', async (_, { arg: on }: { arg: boolean }) => {
+    const { data } = await client.PUT('/api/me/surprise-me', { body: { on } });
+    if (!data) return;
+    // Passing data keeps the signed-in member in place, as in useSetAppearance.
+    await Promise.all([mutate(['/api/me'], data), mutate(['/api/wishlists/{id}']), mutate(['/api/purchases/mine'])]);
   }, options);
 }

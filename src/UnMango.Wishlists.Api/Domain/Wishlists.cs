@@ -15,6 +15,7 @@ public sealed record WishlistTitleCleared;
 /// Items that older releases stored have none, and applying them puts them at the bottom, so old wishlists keep oldest-first.
 /// </param>
 /// <param name="Quantity">How many copies the owner wants. Items that older releases stored have none, so they want one.</param>
+/// <param name="OpenEnded">Gift-givers may take any number of copies, and the item ignores its quantity. Items that older releases stored have none.</param>
 public sealed record ItemAdded(
 	Guid ItemId,
 	string Name,
@@ -24,7 +25,8 @@ public sealed record ItemAdded(
 	bool ReallyWant,
 	int? Position = null,
 	int Quantity = 1,
-	bool GoodForGroupGift = false);
+	bool GoodForGroupGift = false,
+	bool OpenEnded = false);
 
 public sealed record ItemEdited(
 	Guid ItemId,
@@ -34,7 +36,8 @@ public sealed record ItemEdited(
 	string? Notes,
 	bool ReallyWant,
 	int Quantity = 1,
-	bool GoodForGroupGift = false);
+	bool GoodForGroupGift = false,
+	bool OpenEnded = false);
 
 public sealed record ItemRemoved(Guid ItemId);
 
@@ -57,12 +60,30 @@ public sealed record WishlistItem(
 	bool Removed = false,
 	string? ThumbnailUrl = null,
 	int Quantity = 1,
-	bool GoodForGroupGift = false)
+	bool GoodForGroupGift = false,
+	bool OpenEnded = false)
 {
 	public static WishlistItem From(ItemAdded e) => new(e.ItemId, e.Name, e.Link, e.Price, e.Notes, e.ReallyWant) {
 		Quantity = e.Quantity,
 		GoodForGroupGift = e.GoodForGroupGift,
+		OpenEnded = e.OpenEnded,
 	};
+
+	public WishlistItem Apply(ItemEdited e) => this with {
+		Name = e.Name,
+		Link = e.Link,
+		Price = e.Price,
+		Notes = e.Notes,
+		ReallyWant = e.ReallyWant,
+		Quantity = e.Quantity,
+		GoodForGroupGift = e.GoodForGroupGift,
+		OpenEnded = e.OpenEnded,
+		// The thumbnail belongs to the link: a new or cleared link takes it away.
+		ThumbnailUrl = Link == e.Link ? ThumbnailUrl : null,
+	};
+
+	// A lookup the daemon finishes after an edit to the link holds a link the item no longer has.
+	public WishlistItem Apply(ItemThumbnailFound e) => Link == e.Link ? this with { ThumbnailUrl = e.ImageUrl } : this;
 }
 
 public sealed record WishlistView(
@@ -113,29 +134,12 @@ public sealed record WishlistView(
 		return this with { Items = Items.Select((x, i) => placed.GetValueOrDefault(i, x)).ToList() };
 	}
 
-	public WishlistView Apply(ItemEdited e) => this with {
-		Items = Items.Select(x => x.Id == e.ItemId
-				? x with {
-					Name = e.Name,
-					Link = e.Link,
-					Price = e.Price,
-					Notes = e.Notes,
-					ReallyWant = e.ReallyWant,
-					Quantity = e.Quantity,
-					GoodForGroupGift = e.GoodForGroupGift,
-					// The thumbnail belongs to the link: a new or cleared link takes it away.
-					ThumbnailUrl = x.Link == e.Link ? x.ThumbnailUrl : null,
-				}
-				: x)
-			.ToList(),
-	};
+	public WishlistView Apply(ItemEdited e) => Map(e.ItemId, x => x.Apply(e));
 
-	// A lookup the daemon finishes after an edit to the link holds a link the item no longer has.
-	public WishlistView Apply(ItemThumbnailFound e) => this with {
-		Items = Items.Select(x => x.Id == e.ItemId && x.Link == e.Link ? x with { ThumbnailUrl = e.ImageUrl } : x).ToList(),
-	};
+	public WishlistView Apply(ItemThumbnailFound e) => Map(e.ItemId, x => x.Apply(e));
 
-	public WishlistView Apply(ItemRemoved e) => this with {
-		Items = Items.Select(x => x.Id == e.ItemId ? x with { Removed = true } : x).ToList(),
-	};
+	public WishlistView Apply(ItemRemoved e) => Map(e.ItemId, x => x with { Removed = true });
+
+	private WishlistView Map(Guid itemId, Func<WishlistItem, WishlistItem> change) =>
+		this with { Items = Items.Select(x => x.Id == itemId ? change(x) : x).ToList() };
 }

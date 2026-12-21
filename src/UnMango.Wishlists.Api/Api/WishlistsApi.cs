@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Marten;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using UnMango.Wishlists.Api.Auth;
 using UnMango.Wishlists.Api.Domain;
 using UnMango.Wishlists.Api.Thumbnails;
@@ -19,6 +20,7 @@ internal static partial class WishlistsApi
 	private const int MaxReorderItems = 1000;
 	private const int MaxQuantity = 99;
 	private const int MaxDisplayNameLength = 40;
+	private const int MaxBuyingNoteLength = 200;
 
 	[GeneratedRegex("^[a-z][a-z0-9-]{0,39}\\z")]
 	private static partial Regex ThemeIdPattern();
@@ -90,6 +92,20 @@ internal static partial class WishlistsApi
 				return await MeAsync(session, member, cancellationToken) is { } me ? TypedResults.Ok(me) : TypedResults.Unauthorized();
 			});
 
+			endpoints.MapPut("/me/surprise-me", async Task<Results<Ok<Me>, UnauthorizedHttpResult>> (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromBody] ChooseSurpriseMe req,
+				CancellationToken cancellationToken
+			) => {
+				var stream = await session.Events.FetchForWriting<MemberView>(user.MemberId, cancellationToken);
+				var chosen = new SurpriseMeChosen(req.On);
+				stream.AppendOne(chosen);
+				await session.SaveChangesAsync(cancellationToken);
+				var member = stream.Aggregate?.Apply(chosen);
+				return await MeAsync(session, member, cancellationToken) is { } me ? TypedResults.Ok(me) : TypedResults.Unauthorized();
+			});
+
 			endpoints.MapGet("/members", async Task<Ok<IReadOnlyList<Member>>> (
 				[FromServices] IQuerySession session,
 				CancellationToken cancellationToken
@@ -126,22 +142,34 @@ internal static partial class WishlistsApi
 
 				var wishlists = await session.LoadManyAsync<WishlistView>(cancellationToken, mine.Select(x => x.WishlistId));
 				var names = await NamesAsync(session, cancellationToken);
+				var surpriseMe = await SurpriseMeAsync(session, memberId, cancellationToken);
 				var purchasesByWishlist = mine.ToDictionary(x => x.WishlistId);
 
 				IReadOnlyList<MyPurchase> result = wishlists
 					.Where(w => w.OwnerId != memberId)
 					.OrderBy(w => names.GetValueOrDefault(w.OwnerId, ""))
-					.SelectMany(w => w.Items.SelectMany(i => {
-						// The copies past the quantity are the extras: the last ones gift-givers took.
-						return purchasesByWishlist[w.Id].CopiesOf(i.Id)
-							.Select((c, index) => (Copy: c, Extra: index >= i.Quantity))
-							.Where(x => x.Copy.MemberIds.Contains(memberId))
-							.Select(x => new MyPurchase(
-								w.Id, w.OwnerId, names.GetValueOrDefault(w.OwnerId, ""), i.Id, i.Name, i.Link, i.Price, i.Removed,
-								ThumbnailPath.For(i), x.Copy.GroupGiftId,
-								x.Copy.MemberIds.Where(m => m != memberId).Select(m => names.GetValueOrDefault(m, "")).ToList(),
-								x.Extra));
-					}))
+					.SelectMany(w => w.Items
+						.Select(i => (Item: i, Writer: (Guid?)null))
+						.Concat(purchasesByWishlist[w.Id].WriteIns.Select(x => (x.Item, Writer: (Guid?)x.WriterId)))
+						.SelectMany(entry => {
+							var (i, writer) = entry;
+							// The copies past the quantity are the extras: the last ones gift-givers took. An open-ended item has none.
+							return purchasesByWishlist[w.Id].CopiesOf(i.Id)
+								.Select((c, index) => (Copy: c, Extra: !i.OpenEnded && index >= i.Quantity))
+								.Where(x => x.Copy.MemberIds.Contains(memberId))
+								.Select(x => {
+									var others = x.Copy.MemberIds.Where(m => m != memberId).ToList();
+									return new MyPurchase(
+										w.Id, w.OwnerId, names.GetValueOrDefault(w.OwnerId, ""), i.Id, i.Name, i.Link, i.Price, i.Removed,
+										ThumbnailPath.For(i), x.Copy.GroupGiftId,
+										surpriseMe ? [] : others.Select(m => names.GetValueOrDefault(m, "")).ToList(),
+										x.Extra, others.Count, x.Copy.BuyingNote,
+										x.Copy.GroupGiftId is null ? purchasesByWishlist[w.Id].SolosOf(i.Id, memberId).ToList().IndexOf(x.Copy) : null,
+										x.Copy.ShareOf(memberId),
+										writer is not null,
+										writer is { } id && (!surpriseMe || id == memberId) ? names.GetValueOrDefault(id, "") : null);
+								});
+						}))
 					.ToList();
 
 				return TypedResults.Ok(result);
@@ -202,8 +230,9 @@ internal static partial class WishlistsApi
 					Clean(req.Notes),
 					req.ReallyWant,
 					Position: 0,
-					req.Quantity ?? 1,
-					req.GoodForGroupGift ?? false);
+					req.OpenEnded == true ? 1 : req.Quantity ?? 1,
+					req.GoodForGroupGift ?? false,
+					req.OpenEnded ?? false);
 
 				stream.AppendOne(added);
 				await session.SaveChangesAsync(cancellationToken);
@@ -233,7 +262,8 @@ internal static partial class WishlistsApi
 				var added = req.Items
 					.Select(x => new ItemAdded(
 						Guid.CreateVersion7(), x.Name.Trim(), Clean(x.Link), x.Price, Clean(x.Notes), x.ReallyWant,
-						Quantity: x.Quantity ?? 1, GoodForGroupGift: x.GoodForGroupGift ?? false))
+						Quantity: x.OpenEnded == true ? 1 : x.Quantity ?? 1, GoodForGroupGift: x.GoodForGroupGift ?? false,
+						OpenEnded: x.OpenEnded ?? false))
 					.Where(x => seen.Add(DuplicateKey(x.Name, x.Link)))
 					.Select((x, i) => x with { Position = i })
 					.ToList();
@@ -289,9 +319,18 @@ internal static partial class WishlistsApi
 				var stream = await session.Events.FetchForWriting<WishlistView>(current.Id, cancellationToken);
 				if (stream.Aggregate?.FindCurrent(itemId) is not { } existing) return TypedResults.NotFound();
 
+				var openEnded = req.OpenEnded ?? existing.OpenEnded;
+				var quantity = req.Quantity ?? existing.Quantity;
+				if (openEnded) quantity = existing.Quantity;
+				else if (existing.OpenEnded) {
+					// Without a quantity from the owner, bring it back at the copies taken, so no gift-giver's copy turns into an extra.
+					var purchases = await session.LoadAsync<PurchasesView>(current.PurchasesId, cancellationToken);
+					quantity = req.Quantity ?? Math.Clamp(purchases?.CopiesOf(itemId).Count() ?? 0, 1, MaxQuantity);
+				}
+
 				var edited = new ItemEdited(
 					itemId, req.Name.Trim(), Clean(req.Link), req.Price, Clean(req.Notes), req.ReallyWant,
-					req.Quantity ?? existing.Quantity, req.GoodForGroupGift ?? existing.GoodForGroupGift);
+					quantity, req.GoodForGroupGift ?? existing.GoodForGroupGift, openEnded);
 				stream.AppendOne(edited);
 				await session.SaveChangesAsync(cancellationToken);
 
@@ -330,20 +369,33 @@ internal static partial class WishlistsApi
 
 				var purchases = await session.LoadAsync<PurchasesView>(wishlist.PurchasesId, cancellationToken);
 				var names = await NamesAsync(session, cancellationToken);
+				var surpriseMe = await SurpriseMeAsync(session, user.MemberId, cancellationToken);
+				// Surprise me keeps everyone but the viewer nameless, down to the ids, and keeps their shares for the total.
+				Giver ToGiver(TakenCopy c, Guid m) => surpriseMe && m != user.MemberId
+					? new Giver(null, null, c.ShareOf(m))
+					: new Giver(m, names.GetValueOrDefault(m, ""), c.ShareOf(m));
 
-				var items = wishlist.Items
-					.Select(x => (Item: x, Copies: purchases?.CopiesOf(x.Id).ToList() ?? []))
+				Giver ToWriter(Guid m) => surpriseMe && m != user.MemberId ? new Giver(null, null) : new Giver(m, names.GetValueOrDefault(m, ""));
+
+				// A removed item stays only while someone holds a copy of it.
+				List<GiftItem> ToGift(IEnumerable<(WishlistItem Item, Guid? Writer)> items) => items
+					.Select(x => (x.Item, x.Writer, Copies: purchases?.CopiesOf(x.Item.Id).ToList() ?? []))
 					.Where(x => !x.Item.Removed || x.Copies.Count > 0)
 					.Select(x => new GiftItem(
 						x.Item.Id, x.Item.Name, x.Item.Link, x.Item.Price, x.Item.Notes, x.Item.ReallyWant, x.Item.Removed,
 						ThumbnailPath.For(x.Item), x.Item.Quantity, x.Item.GoodForGroupGift,
 						x.Copies
-							.Select(c => new GiftCopy(c.GroupGiftId, c.MemberIds.Select(m => new Giver(m, names.GetValueOrDefault(m, ""), c.ShareOf(m))).ToList()))
-							.ToList()))
+							// A buying note names nobody, so Surprise me leaves it in place.
+							.Select(c => new GiftCopy(c.GroupGiftId, c.MemberIds.Select(m => ToGiver(c, m)).ToList(), c.BuyingNote))
+							.ToList(),
+						x.Item.OpenEnded,
+						x.Writer is { } writer ? ToWriter(writer) : null))
 					.ToList();
 
 				return TypedResults.Ok(new GiftWishlist(
-					wishlist.Id, wishlist.Title, wishlist.OwnerId, names.GetValueOrDefault(wishlist.OwnerId, ""), items));
+					wishlist.Id, wishlist.Title, wishlist.OwnerId, names.GetValueOrDefault(wishlist.OwnerId, ""),
+					ToGift(wishlist.Items.Select(x => (x, (Guid?)null))),
+					ToGift(purchases?.WriteIns.Select(x => (x.Item, (Guid?)x.WriterId)) ?? [])));
 			});
 
 			endpoints.MapGet("/items/{itemId:guid}/thumbnail", async Task<Results<FileContentHttpResult, NotFound>> (
@@ -356,7 +408,13 @@ internal static partial class WishlistsApi
 				// Any member may see any item's thumbnail; the image comes only from the stored URL, never from the request.
 				var wishlist = await session.Query<WishlistView>()
 					.FirstOrDefaultAsync(w => w.Items.Any(i => i.Id == itemId), cancellationToken);
-				var url = wishlist?.Find(itemId)?.ThumbnailUrl;
+				// An id on no wishlist may belong to a write-in. A household has a handful of lists, so looking through write-ins
+				// in memory is simpler than querying inside them.
+				var url = wishlist is not null
+					? wishlist.Find(itemId)?.ThumbnailUrl
+					: (await session.Query<PurchasesView>().ToListAsync(cancellationToken))
+					.Select(x => x.FindWriteIn(itemId)?.Item.ThumbnailUrl)
+					.FirstOrDefault(x => x is not null);
 				if (url is null) return TypedResults.NotFound();
 
 				var image = await thumbnails.DownloadAsync(url, cancellationToken);
@@ -367,7 +425,66 @@ internal static partial class WishlistsApi
 				return TypedResults.File(image.Bytes, image.ContentType);
 			});
 
-			// Gift-givers change the marks on someone else's item: Mark bought, Group gift and Chip in.
+			// Gift-givers write in items on someone else's wishlist. The owner's own endpoints never read them.
+			var writeIns = wishlists.MapGroup("/{id:guid}/write-ins");
+
+			writeIns.MapPost("/", async Task<Results<Created, NotFound, ProblemHttpResult>> (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromRoute] Guid id,
+				[FromBody] WriteInRequest req,
+				CancellationToken cancellationToken
+			) => {
+				if (Validate(req) is { } errors) return ValidationProblemResult(errors);
+				if (await session.LoadAsync<WishlistView>(id, cancellationToken) is not { } wishlist) return TypedResults.NotFound();
+				if (wishlist.OwnerId == user.MemberId) {
+					return TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "You can't write in items on your own wishlist.");
+				}
+
+				var stream = await session.Events.FetchForWriting<PurchasesView>(wishlist.PurchasesId, cancellationToken);
+				var added = new WriteInAdded(
+					Guid.CreateVersion7(), user.MemberId, req.Name.Trim(), Clean(req.Link), req.Price, Clean(req.Notes),
+					req.OpenEnded == true ? 1 : req.Quantity ?? 1, req.GoodForGroupGift ?? false, req.OpenEnded ?? false);
+				stream.AppendOne(added);
+				if (req.GettingIt) stream.AppendOne(new ItemMarkedBought(added.ItemId, user.MemberId));
+				await session.SaveChangesAsync(cancellationToken);
+
+				// No thumbnail yet: a background job looks for it, as for the owner's items.
+				return TypedResults.Created($"/api/wishlists/{id}/write-ins/{added.ItemId}");
+			});
+
+			writeIns.MapPut("/{itemId:guid}", (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromRoute] Guid id,
+				[FromRoute] Guid itemId,
+				[FromBody] WriteInRequest req,
+				CancellationToken cancellationToken
+			) => Validate(req) is { } errors
+				? Task.FromResult<Results<NoContent, NotFound, ProblemHttpResult>>(ValidationProblemResult(errors))
+				: ChangeWriteInAsync(user, session, id, itemId, cancellationToken, (purchases, writeIn) => {
+					var existing = writeIn.Item;
+					var openEnded = req.OpenEnded ?? existing.OpenEnded;
+					// As on the owner's items: turning open-ended off brings the quantity back at the copies taken.
+					var quantity = openEnded ? existing.Quantity
+						: existing.OpenEnded ? req.Quantity ?? Math.Clamp(purchases.CopiesOf(itemId).Count(), 1, MaxQuantity)
+						: req.Quantity ?? existing.Quantity;
+					return new WriteInEdited(
+						itemId, req.Name.Trim(), Clean(req.Link), req.Price, Clean(req.Notes),
+						quantity, req.GoodForGroupGift ?? existing.GoodForGroupGift, openEnded);
+				}));
+
+			writeIns.MapDelete("/{itemId:guid}", (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromRoute] Guid id,
+				[FromRoute] Guid itemId,
+				CancellationToken cancellationToken
+			) => ChangeWriteInAsync(user, session, id, itemId, cancellationToken, (purchases, _) =>
+				// A group gift on the write-in keeps it, since others chip in on it. Solo copies keep a removed write-in visible to their holders.
+				purchases.CopiesOf(itemId).Any(x => x.GroupGiftId is not null) ? null : new WriteInRemoved(itemId)));
+
+			// Gift-givers change the marks on someone else's item or write-in: Mark bought, Group gift and Chip in.
 			var item = wishlists.MapGroup("/{id:guid}/items/{itemId:guid}");
 
 			item.MapPut("/bought", (
@@ -375,18 +492,46 @@ internal static partial class WishlistsApi
 				[FromServices] IDocumentSession session,
 				[FromRoute] Guid id,
 				[FromRoute] Guid itemId,
+				[FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] MarkBought? req,
 				CancellationToken cancellationToken
-			) => ChangeMarksAsync(user, session, id, itemId, currentOnly: true, cancellationToken, (purchases, wishlistItem, memberId) =>
-				purchases.HasFreeCopy(wishlistItem) ? [new ItemMarkedBought(itemId, memberId)] : null));
+			) => CleanBuyingNote(req?.BuyingNote, out var note) is { } invalid
+				? Task.FromResult<Results<NoContent, NotFound, ProblemHttpResult>>(invalid)
+				: ChangeMarksAsync(user, session, id, itemId, currentOnly: true, cancellationToken, (purchases, wishlistItem, memberId) => {
+					if (!purchases.HasFreeCopy(wishlistItem)) return null;
+					var marked = new ItemMarkedBought(itemId, memberId);
+					if (note is null) return [marked];
+					// The new copy comes after the member's other copies of the item.
+					return [marked, new BuyingNoteSet(itemId, memberId, null, purchases.SolosOf(itemId, memberId).Count(), note)];
+				}, refuse: (purchases, memberId) => RefusePastCopyCap(purchases, itemId, memberId)));
+
+			item.MapPut("/bought/buying-note", (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromRoute] Guid id,
+				[FromRoute] Guid itemId,
+				[FromBody] SetBuyingNote req,
+				CancellationToken cancellationToken
+			) => SetBuyingNoteAsync(user, session, id, itemId, null, req, cancellationToken));
+
+			item.MapPut("/group-gifts/{groupGiftId:guid}/buying-note", (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromRoute] Guid id,
+				[FromRoute] Guid itemId,
+				[FromRoute] Guid groupGiftId,
+				[FromBody] SetBuyingNote req,
+				CancellationToken cancellationToken
+			) => SetBuyingNoteAsync(user, session, id, itemId, groupGiftId, req, cancellationToken));
 
 			item.MapDelete("/bought", (
 				ClaimsPrincipal user,
 				[FromServices] IDocumentSession session,
 				[FromRoute] Guid id,
 				[FromRoute] Guid itemId,
+				[FromQuery] int? copy,
 				CancellationToken cancellationToken
 			) => ChangeMarksAsync(user, session, id, itemId, currentOnly: false, cancellationToken, (purchases, _, memberId) =>
-				purchases.HoldsSolo(itemId, memberId) ? [new ItemUnmarked(itemId, memberId)] : []));
+				purchases.HoldsSolo(itemId, memberId) ? purchases.Unmark(itemId, memberId, copy ?? 0) : []));
 
 			item.MapPost("/group-gifts", (
 				ClaimsPrincipal user,
@@ -399,8 +544,13 @@ internal static partial class WishlistsApi
 				var started = new GroupGiftStarted(itemId, Guid.CreateVersion7(), memberId);
 				if (!req.FromMine) return purchases.HasFreeCopy(wishlistItem) ? [started] : null;
 				// Opening my copy to others swaps it for a group gift in one save, so the copy never counts as free.
-				return purchases.HoldsSolo(itemId, memberId) ? [new ItemUnmarked(itemId, memberId), started] : null;
-			}));
+				if (purchases.Unmark(itemId, memberId, req.Copy) is not { } unmarked) return null;
+				// The group gift keeps the copy's buying note.
+				var note = purchases.SolosOf(itemId, memberId).ElementAt(req.Copy).BuyingNote;
+				return note is null
+					? [..unmarked, started]
+					: [..unmarked, started, new BuyingNoteSet(itemId, memberId, started.GroupGiftId, 0, note)];
+			}, refuse: (purchases, memberId) => req.FromMine ? null : RefusePastCopyCap(purchases, itemId, memberId)));
 
 			item.MapPut("/group-gifts/{groupGiftId:guid}", (
 				ClaimsPrincipal user,
@@ -412,7 +562,10 @@ internal static partial class WishlistsApi
 			) => ChangeMarksAsync(user, session, id, itemId, currentOnly: true, cancellationToken, (purchases, _, memberId) =>
 				purchases.GroupGift(groupGiftId) is not { } gift || gift.ItemId != itemId ? null
 				: gift.MemberIds.Contains(memberId) ? []
-				: [new ChippedIn(groupGiftId, memberId)]));
+				: [new ChippedIn(groupGiftId, memberId)],
+				refuse: (purchases, memberId) => purchases.GroupGift(groupGiftId)?.MemberIds.Contains(memberId) == true
+					? null
+					: RefusePastCopyCap(purchases, itemId, memberId)));
 
 			item.MapDelete("/group-gifts/{groupGiftId:guid}", (
 				ClaimsPrincipal user,
@@ -441,14 +594,87 @@ internal static partial class WishlistsApi
 						purchases.GroupGift(groupGiftId) is not { } gift || gift.ItemId != itemId ? null
 						: gift.ShareOf(memberId) == req.Share ? []
 						: [new ShareSet(groupGiftId, memberId, req.Share)],
-					refuse: (purchases, memberId) => purchases.GroupGift(groupGiftId)?.MemberIds.Contains(memberId) == false));
+					refuse: (purchases, memberId) => purchases.GroupGift(groupGiftId)?.MemberIds.Contains(memberId) == false
+						? "Only gift-givers in this group gift can change their share."
+						: null));
 		}
 	}
 
 	/// <summary>
+	/// Cleans a typed buying note into <paramref name="note" />, null when blank, or returns the problem with it.
+	/// </summary>
+	private static ProblemHttpResult? CleanBuyingNote(string? typed, out string? note) {
+		note = Clean(typed);
+		return note is { Length: > MaxBuyingNoteLength }
+			? ValidationProblemResult(new() { ["buyingNote"] = [$"Keep your buying note to {MaxBuyingNoteLength} characters."] })
+			: null;
+	}
+
+	/// <summary>A validation problem, as ValidationProblem would send, that fits the mark and write-in endpoints' result types.</summary>
+	private static ProblemHttpResult ValidationProblemResult(Dictionary<string, string[]> errors) =>
+		TypedResults.Problem(new HttpValidationProblemDetails(errors) { Status = StatusCodes.Status400BadRequest });
+
+	/// <summary>
+	/// Decides and saves the writer's change to their write-in. <paramref name="change" /> returns the event to append, or null
+	/// when a group gift on the write-in stops the change.
+	/// </summary>
+	private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> ChangeWriteInAsync(
+		ClaimsPrincipal user,
+		IDocumentSession session,
+		Guid wishlistId,
+		Guid itemId,
+		CancellationToken cancellationToken,
+		Func<PurchasesView, WriteIn, object?> change
+	) {
+		// The owner gets the same answer as for an id that doesn't exist, so nothing hints at a write-in.
+		var wishlist = await session.LoadAsync<WishlistView>(wishlistId, cancellationToken);
+		if (wishlist is null || wishlist.OwnerId == user.MemberId) return TypedResults.NotFound();
+
+		var stream = await session.Events.FetchForWriting<PurchasesView>(wishlist.PurchasesId, cancellationToken);
+		if (stream.Aggregate?.FindWriteIn(itemId) is not { Item.Removed: false } writeIn) return TypedResults.NotFound();
+		if (writeIn.WriterId != user.MemberId) {
+			return TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Only its writer can change this write-in.");
+		}
+
+		if (change(stream.Aggregate, writeIn) is not { } e) {
+			return TypedResults.Problem(
+				statusCode: StatusCodes.Status409Conflict,
+				title: "Gift-givers started a group gift on this write-in, so you can't remove it.");
+		}
+
+		stream.AppendOne(e);
+		await session.SaveChangesAsync(cancellationToken);
+		return TypedResults.NoContent();
+	}
+
+	/// <summary>Sets the buying note on one of my own copies, or on a group gift I'm in when <paramref name="groupGiftId" /> is set.</summary>
+	private static Task<Results<NoContent, NotFound, ProblemHttpResult>> SetBuyingNoteAsync(
+		ClaimsPrincipal user,
+		IDocumentSession session,
+		Guid wishlistId,
+		Guid itemId,
+		Guid? groupGiftId,
+		SetBuyingNote req,
+		CancellationToken cancellationToken
+	) => CleanBuyingNote(req.Note, out var note) is { } invalid
+		? Task.FromResult<Results<NoContent, NotFound, ProblemHttpResult>>(invalid)
+		: ChangeMarksAsync(user, session, wishlistId, itemId, currentOnly: false, cancellationToken,
+			(purchases, _, memberId) =>
+				// No events for a member without a copy, so that `refuse` turns them down with a 403 rather than a conflict.
+				groupGiftId is null && !purchases.HoldsSolo(itemId, memberId) ? []
+				: purchases.CopyForNote(itemId, memberId, groupGiftId, req.Copy) is not { } copy ? null
+				: copy.BuyingNote == note ? []
+				: [new BuyingNoteSet(itemId, memberId, groupGiftId, req.Copy, note)],
+			refuse: (purchases, memberId) => (groupGiftId is { } id
+				? purchases.GroupGift(id)?.MemberIds.Contains(memberId) == false
+				: !purchases.HoldsSolo(itemId, memberId))
+				? "Only the gift-givers on this copy can change its buying note."
+				: null);
+
+	/// <summary>
 	/// Decides and saves a change to the marks on someone else's item. <paramref name="change" /> returns the events to append,
-	/// none when the change already happened, or null when it can't happen. <paramref name="refuse" /> forbids a change
-	/// that can happen but isn't the caller's to make.
+	/// none when the change already happened, or null when it can't happen. <paramref name="refuse" /> returns why the
+	/// change isn't the caller's to make, or null when it is.
 	/// </summary>
 	private static async Task<Results<NoContent, NotFound, ProblemHttpResult>> ChangeMarksAsync(
 		ClaimsPrincipal user,
@@ -458,15 +684,19 @@ internal static partial class WishlistsApi
 		bool currentOnly,
 		CancellationToken cancellationToken,
 		Func<PurchasesView, WishlistItem, Guid, object[]?> change,
-		Func<PurchasesView, Guid, bool>? refuse = null
+		Func<PurchasesView, Guid, string?>? refuse = null
 	) {
 		var memberId = user.MemberId;
 		var wishlist = await session.LoadAsync<WishlistView>(wishlistId, cancellationToken);
-		if ((currentOnly ? wishlist?.FindCurrent(itemId) : wishlist?.Find(itemId)) is not { } wishlistItem) return TypedResults.NotFound();
-		if (wishlist!.OwnerId == memberId) return OwnerForbidden();
+		if (wishlist is null) return TypedResults.NotFound();
+		var listed = currentOnly ? wishlist.FindCurrent(itemId) : wishlist.Find(itemId);
+		// The owner never reaches a write-in, so its id looks to them like one that doesn't exist.
+		if (wishlist.OwnerId == memberId) return listed is null ? TypedResults.NotFound() : OwnerForbidden();
 
 		var stream = await session.Events.FetchForWriting<PurchasesView>(wishlist.PurchasesId, cancellationToken);
 		var purchases = stream.Aggregate ?? new(wishlist.PurchasesId, wishlist.Id, []);
+		var writeIn = purchases.FindWriteIn(itemId)?.Item;
+		if ((listed ?? (currentOnly && writeIn?.Removed == true ? null : writeIn)) is not { } wishlistItem) return TypedResults.NotFound();
 		var events = change(purchases, wishlistItem, memberId);
 		if (events is null) {
 			return TypedResults.Problem(
@@ -474,10 +704,8 @@ internal static partial class WishlistsApi
 				title: "Someone changed this item. Check the list and try again.");
 		}
 
-		if (refuse?.Invoke(purchases, memberId) == true) {
-			return TypedResults.Problem(
-				statusCode: StatusCodes.Status403Forbidden,
-				title: "Only gift-givers in this group gift can change their share.");
+		if (refuse?.Invoke(purchases, memberId) is { } refusal) {
+			return TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: refusal);
 		}
 
 		stream.AppendMany(events);
@@ -488,6 +716,9 @@ internal static partial class WishlistsApi
 	private static async Task<Dictionary<Guid, string>> NamesAsync(IQuerySession session, CancellationToken cancellationToken) =>
 		(await session.Query<MemberView>().ToListAsync(cancellationToken)).ToDictionary(x => x.Id, x => x.DisplayName);
 
+	private static async Task<bool> SurpriseMeAsync(IQuerySession session, Guid memberId, CancellationToken cancellationToken) =>
+		(await session.LoadAsync<MemberView>(memberId, cancellationToken))?.SurpriseMe ?? false;
+
 	private static ProblemHttpResult OwnerForbidden() => TypedResults.Problem(
 		statusCode: StatusCodes.Status403Forbidden,
 		title: "You can't see or change bought marks on your own wishlist.");
@@ -497,7 +728,8 @@ internal static partial class WishlistsApi
 		if (member is null || await OwnWishlistAsync(session, member.Id, cancellationToken) is not { } wishlist) return null;
 		var appearance = member.Appearance is { } a ? new Appearance(a.ThemeId, a.Mode) : null;
 		return new Me(
-			member.Id, member.Email, member.DisplayName, member.AvatarUrl, wishlist.Id, appearance, member.GoogleName, member.ChosenName);
+			member.Id, member.Email, member.DisplayName, member.AvatarUrl, wishlist.Id, appearance, member.GoogleName, member.ChosenName,
+			member.SurpriseMe);
 	}
 
 	private static Task<WishlistView?> OwnWishlistAsync(IQuerySession session, Guid memberId, CancellationToken cancellationToken) =>
@@ -509,7 +741,11 @@ internal static partial class WishlistsApi
 		wishlist.CurrentItems.Select(ToOwn).ToList());
 
 	private static OwnItem ToOwn(WishlistItem x) =>
-		new(x.Id, x.Name, x.Link, x.Price, x.Notes, x.ReallyWant, ThumbnailPath.For(x), x.Quantity, x.GoodForGroupGift);
+		new(x.Id, x.Name, x.Link, x.Price, x.Notes, x.ReallyWant, ThumbnailPath.For(x), x.Quantity, x.GoodForGroupGift, x.OpenEnded);
+
+	/// <summary>Refuses a gift-giver another copy of an item once they hold as many as any quantity allows, so a stuck finger can't flood an open-ended item.</summary>
+	private static string? RefusePastCopyCap(PurchasesView purchases, Guid itemId, Guid memberId) =>
+		purchases.CopiesHeldBy(itemId, memberId) >= MaxQuantity ? $"You can give at most {MaxQuantity} of one item." : null;
 
 	/// <summary>
 	/// Two items are the same when they share a link, or a name when neither has a link.
@@ -543,6 +779,13 @@ internal static partial class WishlistsApi
 		return errors.Count > 0 ? errors : null;
 	}
 
+	/// <summary>Checks a write-in as an item, and refuses "really want", which only the owner can say.</summary>
+	internal static Dictionary<string, string[]>? Validate(WriteInRequest req) {
+		var errors = Validate(req.AsItem()) ?? new();
+		if (req.ReallyWant) errors["reallyWant"] = ["Only the owner can say they really want something."];
+		return errors.Count > 0 ? errors : null;
+	}
+
 	internal static Dictionary<string, string[]>? Validate(ItemRequest req) {
 		var errors = new Dictionary<string, string[]>();
 		var name = req.Name?.Trim() ?? "";
@@ -562,7 +805,8 @@ internal static partial class WishlistsApi
 			errors["price"] = ["Price can't be negative."];
 		}
 
-		if (req.Quantity is < 1 or > MaxQuantity) {
+		// An open-ended item ignores its quantity.
+		if (req.OpenEnded != true && req.Quantity is < 1 or > MaxQuantity) {
 			errors["quantity"] = [$"Quantity must be between 1 and {MaxQuantity}."];
 		}
 

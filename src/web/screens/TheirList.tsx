@@ -1,16 +1,26 @@
-import { faCheck, faChevronLeft, faPeopleGroup } from '@fortawesome/free-solid-svg-icons';
+import {
+  faCheck,
+  faChevronDown,
+  faChevronLeft,
+  faChevronRight,
+  faPen,
+  faPeopleGroup,
+  faPlus,
+} from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type FormEvent, useState } from 'react';
-import type { GiftCopy, GiftItem, Me } from '../api';
+import type { GiftCopy, GiftItem, Me, OwnItem } from '../api';
+import { soloCopyNumber } from '../buyingNotes';
+import { BuyingNote } from '../components/BuyingNote';
+import { ItemSheet } from '../components/ItemSheet';
 import { SortMenu } from '../components/SortMenu';
 import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
-import { copyState } from '../copies';
+import { copyState, type GroupGiftState, groupGiftState } from '../copies';
 import { formatPrice, linkHost, wishlistName } from '../format';
-import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useWishlist } from '../hooks';
-import { shareSchema, shareTotal } from '../shares';
-import { type Sort, takenGroups } from '../sorting/sorts';
+import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useTakenFolded, useWishlist } from '../hooks';
+import { firstName, groupGiftLabel, shareSchema } from '../shares';
+import { type Group, groupOf, type Sort, takenGroups } from '../sorting/sorts';
 
-const firstName = (name: string) => name.split(' ')[0] || 'Someone';
 const outline =
   'h-11 flex-1 rounded-[10px] border-[1.5px] border-primary bg-card text-[15px] font-medium text-primary disabled:opacity-50 md:flex-auto md:px-3 md:whitespace-nowrap';
 const chip = 'h-11 rounded-[10px] bg-chip px-3.5 text-sm text-soft disabled:opacity-50';
@@ -54,17 +64,20 @@ function ShareEditor({ share, busy, save }: { share: string; busy: boolean; save
 type SharesProps = {
   copy: GiftCopy;
   groupGiftId: string;
-  total: number | undefined;
+  funding: GroupGiftState;
   me: Me;
   busy: boolean;
   act: (a: GiftAction) => void;
 };
 
-/** Each gift-giver's share in a group gift and their total. Only I can change mine. */
-function Shares({ copy, groupGiftId, total, me, busy, act }: SharesProps) {
+/**
+ * Each gift-giver's share in a group gift, their total, and what's still needed against the price.
+ * Only I can change mine. Surprise me leaves the others out but counts their shares in the total.
+ */
+function Shares({ copy, groupGiftId, funding: { total, stillNeeded, covered }, me, busy, act }: SharesProps) {
   return (
     <ul className='flex flex-col gap-1.5 pl-6 text-[13px] text-soft'>
-      {copy.givers.map(g => {
+      {copy.givers.filter(g => g.id != null).map(g => {
         const share = g.share == null ? '' : String(g.share);
         return (
           <li key={g.id}>
@@ -92,12 +105,27 @@ function Shares({ copy, groupGiftId, total, me, busy, act }: SharesProps) {
           <span>{formatPrice(total)}</span>
         </li>
       )}
+      {stillNeeded !== undefined && (
+        <li className='flex justify-between gap-2 font-medium text-ink'>
+          <span>Still needed</span>
+          <span>{formatPrice(stillNeeded)}</span>
+        </li>
+      )}
+      {covered && (
+        <li className='flex items-center gap-1.5 font-medium text-primary'>
+          <FontAwesomeIcon icon={faCheck} aria-hidden='true' />
+          Covered
+        </li>
+      )}
     </ul>
   );
 }
 
 type CopyProps = {
   copy: GiftCopy;
+  item: GiftItem;
+  /** Which of my own copies of the item this is, for a copy I took alone. */
+  copyNumber: number;
   me: Me;
   label: string;
   canChipIn: boolean;
@@ -106,13 +134,20 @@ type CopyProps = {
 };
 
 /** One taken copy: who holds it, and what I can do with it. */
-function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
+function CopyLine({ copy, item, copyNumber, me, label, canChipIn, busy, act }: CopyProps) {
   const mine = copy.givers.some(g => g.id === me.id);
-  const names = copy.givers.map(g => (g.id === me.id ? 'you' : firstName(g.name))).join(', ');
+  const note = (
+    <BuyingNote
+      note={copy.buyingNote}
+      editable={mine}
+      busy={busy}
+      save={next => act({ kind: 'buyingNote', note: next, groupGiftId: copy.groupGiftId ?? null, copy: copyNumber })}
+    />
+  );
 
   if (copy.groupGiftId) {
     const groupGiftId = copy.groupGiftId;
-    const total = shareTotal(copy);
+    const funding = groupGiftState(item, copy);
     return (
       <li className='flex flex-col gap-1.5'>
         <div className='flex items-center gap-2 md:flex-wrap'>
@@ -122,7 +157,7 @@ function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
             }`}
           >
             <FontAwesomeIcon icon={faPeopleGroup} aria-hidden='true' />
-            Group gift: {names}
+            Group gift: {groupGiftLabel(copy, me.id)}
           </div>
           {mine && (
             <button
@@ -145,49 +180,88 @@ function CopyLine({ copy, me, label, canChipIn, busy, act }: CopyProps) {
             </button>
           )}
         </div>
-        {(mine || total !== undefined) && (
-          <Shares copy={copy} groupGiftId={groupGiftId} total={total} me={me} busy={busy} act={act} />
+        {note}
+        {(mine || funding.total !== undefined || funding.stillNeeded !== undefined) && (
+          <Shares copy={copy} groupGiftId={groupGiftId} funding={funding} me={me} busy={busy} act={act} />
         )}
       </li>
     );
   }
 
-  if (!mine) return <li className='text-sm text-muted'>{firstName(copy.givers[0]?.name ?? '')} is getting {label}</li>;
+  if (!mine) {
+    return (
+      <li className='flex flex-col gap-1 text-sm text-muted'>
+        {firstName(copy.givers[0]?.name)} is getting {label}
+        {note}
+      </li>
+    );
+  }
 
   return (
-    <li className='flex items-center gap-2 md:flex-wrap'>
-      <div className='flex flex-1 items-center gap-1.5 text-sm font-medium text-primary md:basis-full'>
-        <FontAwesomeIcon icon={faCheck} aria-hidden='true' />
-        You’re getting {label}
-      </div>
-      {canChipIn && (
+    <li className='flex flex-col gap-1.5'>
+      <div className='flex items-center gap-2 md:flex-wrap'>
+        <div className='flex flex-1 items-center gap-1.5 text-sm font-medium text-primary md:basis-full'>
+          <FontAwesomeIcon icon={faCheck} aria-hidden='true' />
+          You’re getting {label}
+        </div>
+        {canChipIn && (
+          <button
+            type='button'
+            disabled={busy}
+            onClick={() => act({ kind: 'start', fromMine: true, copy: copyNumber })}
+            className={chip}
+          >
+            Open it to others
+          </button>
+        )}
         <button
           type='button'
           disabled={busy}
-          onClick={() => act({ kind: 'start', fromMine: true })}
+          onClick={() => act({ kind: 'unmark', copy: copyNumber })}
           className={chip}
         >
-          Open it to others
+          Undo
         </button>
-      )}
-      <button type='button' disabled={busy} onClick={() => act({ kind: 'unmark' })} className={chip}>
-        Undo
-      </button>
+      </div>
+      {note}
     </li>
   );
 }
 
-function ItemRow(
-  { item, wishlistId, ownerName, me }: { item: GiftItem; wishlistId: string; ownerName: string; me: Me },
-) {
+/** Actions that can move an item between groups, so the card keeps its place after one. */
+const moves: readonly GiftAction['kind'][] = ['mark', 'unmark', 'start', 'chipIn', 'leave'];
+
+/** Who wrote in the item, as I see it: “you”, their first name, or “someone” when Surprise me hides them. */
+function writerName(item: GiftItem, me: Me) {
+  if (!item.writer) return undefined;
+  if (item.writer.id === me.id) return 'you';
+  return item.writer.id ? firstName(item.writer.name) : 'someone';
+}
+
+type RowProps = {
+  item: GiftItem;
+  wishlistId: string;
+  ownerName: string;
+  me: Me;
+  keep: (item: GiftItem) => void;
+  edit: (item: GiftItem) => void;
+};
+
+function ItemRow({ item, wishlistId, ownerName, me, keep, edit }: RowProps) {
   const action = useGiftAction(wishlistId, item.id);
-  const act = (arg: GiftAction) => void action.trigger(arg);
+  const act = (arg: GiftAction) => {
+    if (moves.includes(arg.kind)) keep(item);
+    void action.trigger(arg);
+  };
   const busy = action.isMutating;
   const readOnly = useReadOnly();
   const { quantity, free, progress, wantsFewer } = copyState(item, me.id);
   // The saved copy holds no marks, so it can't tell which copies are free.
   const open = free && !item.removedByOwner && !readOnly;
   const host = linkHost(item.link);
+  const writer = writerName(item, me);
+  // A write-in's writer removes it, not the owner.
+  const remover = writer ?? ownerName;
 
   return (
     <li>
@@ -203,7 +277,7 @@ function ItemRow(
               </span>
             </div>
             {item.removedByOwner
-              ? <div className='text-[13px] text-muted'>Removed by {ownerName}</div>
+              ? <div className='text-[13px] text-muted'>Removed by {remover}</div>
               : host
               ? (
                 <a
@@ -217,10 +291,20 @@ function ItemRow(
               )
               : <div className='text-[13px] text-muted'>No link</div>}
             {item.notes && <p className='m-0 text-[13px] whitespace-pre-line text-soft'>{item.notes}</p>}
-            {quantity > 1 && <div className='text-[13px] font-medium text-soft'>{progress}</div>}
+            {item.openEnded && !item.removedByOwner
+              ? (
+                <div className='flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-soft'>
+                  <span className='rounded-md bg-chip px-1.5 py-0.5 text-primary'>As many as you like</span>
+                  {item.copies.length > 0 && progress}
+                </div>
+              )
+              : quantity > 1 && <div className='text-[13px] font-medium text-soft'>{progress}</div>}
             {item.goodForGroupGift && !item.removedByOwner && (
-              <div className='text-[13px] text-soft'>{ownerName} welcomes a group gift for this</div>
+              <div className='text-[13px] text-soft'>
+                {writer ? 'Good for a group gift' : `${ownerName} welcomes a group gift for this`}
+              </div>
             )}
+            {writer && <div className='text-[13px] text-muted'>Written in by {writer}</div>}
           </div>
           <div className='text-[15px] font-bold'>{formatPrice(item.price)}</div>
         </div>
@@ -231,8 +315,10 @@ function ItemRow(
               <CopyLine
                 key={copy.groupGiftId ?? i}
                 copy={copy}
+                item={item}
+                copyNumber={soloCopyNumber(item.copies, i, me.id)}
                 me={me}
-                label={quantity > 1 ? 'one' : 'this'}
+                label={quantity > 1 || item.openEnded ? 'one' : 'this'}
                 canChipIn={!item.removedByOwner}
                 busy={busy}
                 act={act}
@@ -244,7 +330,7 @@ function ItemRow(
         {open && (
           <div className='flex gap-2 md:order-1 md:flex-wrap'>
             <button type='button' disabled={busy} onClick={() => act({ kind: 'mark' })} className={outline}>
-              {item.copies.length > 0 && quantity > 1 ? 'I’ll get one' : 'I’ll get this'}
+              {item.copies.length > 0 && (quantity > 1 || item.openEnded) ? 'I’ll get one' : 'I’ll get this'}
             </button>
             <button
               type='button'
@@ -257,8 +343,22 @@ function ItemRow(
           </div>
         )}
 
+        {writer === 'you' && !item.removedByOwner && !readOnly && (
+          <button
+            type='button'
+            disabled={busy}
+            onClick={() => edit(item)}
+            className={`${chip} self-start md:order-1`}
+          >
+            <FontAwesomeIcon icon={faPen} className='mr-1.5' aria-hidden='true' />
+            Edit write-in
+          </button>
+        )}
+
         {item.removedByOwner && item.copies.some(c => c.givers.some(g => g.id === me.id)) && (
-          <p className='m-0 text-sm text-accent'>{ownerName} removed this from their list</p>
+          <p className='m-0 text-sm text-accent'>
+            {writer ? `Removed by ${remover}, but you still have it` : `${ownerName} removed this from their list`}
+          </p>
         )}
         {wantsFewer && !item.removedByOwner && (
           <p className='m-0 text-sm text-accent'>{ownerName} now wants fewer: {progress}</p>
@@ -274,22 +374,41 @@ function ItemRow(
   );
 }
 
-type ItemsProps = { items: GiftItem[]; wishlistId: string; ownerName: string; me: Me; sort: Sort };
+type ItemsProps = Omit<RowProps, 'item' | 'keep'> & { items: GiftItem[]; sort: Sort };
 
-/** Lists free items first, then taken items under a label, then the items the owner removed. */
+/**
+ * Lists available items first, then taken items under a header that folds them, then the removed items. A
+ * card I act on keeps its place, and stays visible in a folded group, until I leave the wishlist.
+ */
 function Items({ items, sort, ...props }: ItemsProps) {
-  const { free, taken, removed } = takenGroups(items, sort);
-  const row = (item: GiftItem) => <ItemRow key={item.id} item={item} {...props} />;
+  const [kept, setKept] = useState<ReadonlyMap<string, Group>>(new Map());
+  const { available, taken, removed, takenCount } = takenGroups(items, sort, kept);
+  const [folded, setFolded] = useTakenFolded();
+  const keep = (item: GiftItem) => setKept(k => k.has(item.id) ? k : new Map(k).set(item.id, groupOf(item)));
+  const row = (item: GiftItem) => <ItemRow key={item.id} item={item} keep={keep} {...props} />;
 
   return (
     <ul className={`${cardGrid} pt-1`}>
-      {free.map(row)}
-      {taken.length > 0 && (
-        <li className='col-span-full mx-1 mt-2'>
-          <h2 className='m-0 text-[13px] font-bold tracking-wide text-muted uppercase'>Already taken</h2>
+      {available.map(row)}
+      {available.length === 0 && takenCount > 0 && folded && (
+        <li className='col-span-full mx-1 text-muted'>Everything’s been taken.</li>
+      )}
+      {takenCount > 0 && (
+        <li className='col-span-full mt-2'>
+          <h2 className='m-0'>
+            <button
+              type='button'
+              aria-expanded={!folded}
+              onClick={() => setFolded(!folded)}
+              className='flex min-h-11 w-full items-center gap-2 px-1 text-[13px] font-bold tracking-wide text-muted uppercase'
+            >
+              <FontAwesomeIcon icon={folded ? faChevronRight : faChevronDown} aria-hidden='true' />
+              Already taken ({takenCount})
+            </button>
+          </h2>
         </li>
       )}
-      {taken.map(row)}
+      {taken.filter(x => !folded || kept.has(x.id)).map(row)}
       {removed.map(row)}
     </ul>
   );
@@ -299,6 +418,9 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
   const { data, error, isLoading, mutate } = useWishlist(id);
   const ownerName = data?.ownerName.split(' ')[0] ?? '';
   const [sort, setSort] = useSort();
+  const readOnly = useReadOnly();
+  // The write-in to edit, or null to write in a new one. Undefined closes the sheet.
+  const [sheetItem, setSheetItem] = useState<OwnItem | null>();
 
   return (
     <Screen>
@@ -323,13 +445,46 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
       {error && <ErrorMessage error={error} retry={() => void mutate()} />}
       {data && data.items.length === 0 && <p className='px-5 text-muted'>{ownerName} hasn’t added anything yet.</p>}
 
-      {data && data.items.length > 0 && (
+      {data && (data.items.length > 0 || data.writeIns.length > 0) && (
         <div className='px-3 pb-1'>
           <SortMenu sort={sort} onChange={setSort} ownerName={ownerName || 'Owner'} />
         </div>
       )}
 
-      {data && <Items items={data.items} wishlistId={data.id} ownerName={ownerName} me={me} sort={sort} />}
+      {data && (
+        <>
+          <Items
+            key={data.id}
+            items={data.items}
+            sort={sort}
+            {...{ wishlistId: data.id, ownerName, me, edit: setSheetItem }}
+          />
+          <section className='mt-5 flex flex-col gap-1.5'>
+            <div className='mx-5 flex items-center justify-between gap-2'>
+              <div>
+                <h2 className='m-0 font-display text-lg font-extrabold'>Write-ins</h2>
+                <p className='m-0 text-[13px] text-muted'>
+                  Other gift-givers added these. {ownerName} never sees them.
+                </p>
+              </div>
+              {!readOnly && (
+                <button type='button' onClick={() => setSheetItem(null)} className={`${chip} shrink-0`}>
+                  <FontAwesomeIcon icon={faPlus} className='mr-1.5' aria-hidden='true' />
+                  Write in an item
+                </button>
+              )}
+            </div>
+            {/* Its own list, so the sort and the taken group apply inside the write-ins alone. */}
+            <Items
+              key={`${data.id}-write-ins`}
+              items={data.writeIns}
+              sort={sort}
+              {...{ wishlistId: data.id, ownerName, me, edit: setSheetItem }}
+            />
+          </section>
+          <ItemSheet item={sheetItem} writeInOn={data.id} onClose={() => setSheetItem(undefined)} />
+        </>
+      )}
     </Screen>
   );
 }

@@ -47,6 +47,10 @@ public sealed class GroupGiftsApiTests(AppFixture app)
 	private async Task<decimal?[]> SharesSeenByAsync(HttpClient client, Setup setup) =>
 		(await SeenByAsync(client, setup)).Copies.SelectMany(x => x.Givers).Select(x => x.Share).ToArray();
 
+	/// <summary>The caller's share in their only purchase on "What I'm buying".</summary>
+	private static async Task<decimal?> MyShareAsync(HttpClient client) =>
+		Assert.Single((await client.GetFromJsonAsync<List<MyPurchase>>("/api/purchases/mine", Ct))!).Share;
+
 	private static async Task StartAsync(HttpClient client, Setup setup, bool fromMine = false) {
 		var response = await client.PostAsJsonAsync(setup.GroupGifts, new StartGroupGift(fromMine), Ct);
 		Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
@@ -205,6 +209,23 @@ public sealed class GroupGiftsApiTests(AppFixture app)
 		Assert.Equal(HttpStatusCode.NoContent, (await SetShareAsync(bob.Client, setup, groupGiftId, null)).StatusCode);
 		Assert.Equal(HttpStatusCode.NoContent, (await SetShareAsync(bob.Client, setup, groupGiftId, null)).StatusCode);
 		Assert.Equal([null, 15.5m], await SharesSeenByAsync(dee, setup));
+	}
+
+	[Fact]
+	public async Task What_im_buying_shows_my_own_share_in_my_group_gift() {
+		var setup = await OwnerWantsAsync(quantity: 1, goodForGroupGift: true);
+		var (groupGiftId, bob, cy, _) = await GroupGiftAsync(setup);
+
+		Assert.Null(await MyShareAsync(bob.Client));
+		await SetShareAsync(bob.Client, setup, groupGiftId, 20m);
+		await SetShareAsync(cy.Client, setup, groupGiftId, 15.5m);
+		Assert.Equal(20m, await MyShareAsync(bob.Client));
+		Assert.Equal(15.5m, await MyShareAsync(cy.Client));
+
+		await SetShareAsync(bob.Client, setup, groupGiftId, 25m);
+		Assert.Equal(25m, await MyShareAsync(bob.Client));
+		await SetShareAsync(bob.Client, setup, groupGiftId, null);
+		Assert.Null(await MyShareAsync(bob.Client));
 	}
 
 	[Theory]

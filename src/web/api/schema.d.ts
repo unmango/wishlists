@@ -226,6 +226,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/surprise-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChooseSurpriseMe"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Me"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/members": {
         parameters: {
             query?: never;
@@ -704,7 +750,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/wishlists/{id}/items/{itemId}/bought": {
+    "/api/wishlists/{id}/write-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WriteInRequest"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishlists/{id}/write-ins/{itemId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -722,7 +814,11 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["WriteInRequest"];
+                };
+            };
             responses: {
                 /** @description No Content */
                 204: {
@@ -769,6 +865,177 @@ export interface paths {
                 };
             };
         };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishlists/{id}/items/{itemId}/bought": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["MarkBought"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: {
+                    copy?: number | string;
+                };
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishlists/{id}/items/{itemId}/bought/buying-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBuyingNote"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/wishlists/{id}/items/{itemId}/group-gifts/{groupGiftId}/buying-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    itemId: string;
+                    groupGiftId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetBuyingNote"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -955,10 +1222,14 @@ export interface components {
         ChooseDisplayName: {
             name: null | string;
         };
+        ChooseSurpriseMe: {
+            on: boolean;
+        };
         GiftCopy: {
             /** Format: uuid */
             groupGiftId: null | string;
             givers: components["schemas"]["Giver"][];
+            buyingNote?: null | string;
         };
         GiftItem: {
             /** Format: uuid */
@@ -975,6 +1246,8 @@ export interface components {
             quantity: number | string;
             goodForGroupGift: boolean;
             copies: components["schemas"]["GiftCopy"][];
+            openEnded: boolean;
+            writer?: null | components["schemas"]["Giver"];
         };
         GiftWishlist: {
             /** Format: uuid */
@@ -984,11 +1257,12 @@ export interface components {
             ownerId: string;
             ownerName: string;
             items: components["schemas"]["GiftItem"][];
+            writeIns: components["schemas"]["GiftItem"][];
         };
         Giver: {
             /** Format: uuid */
-            id: string;
-            name: string;
+            id: null | string;
+            name: null | string;
             /** Format: double */
             share?: null | number | string;
         };
@@ -1021,6 +1295,10 @@ export interface components {
             /** Format: int32 */
             quantity?: null | number | string;
             goodForGroupGift?: null | boolean;
+            openEnded?: null | boolean;
+        };
+        MarkBought: {
+            buyingNote?: null | string;
         };
         Me: {
             /** Format: uuid */
@@ -1033,6 +1311,7 @@ export interface components {
             appearance: null | components["schemas"]["Appearance"];
             googleName: string;
             chosenName: null | string;
+            surpriseMe: boolean;
         };
         Member: {
             /** Format: uuid */
@@ -1065,6 +1344,16 @@ export interface components {
             groupGiftId: null | string;
             others: string[];
             ownerWantsFewer: boolean;
+            /** Format: int32 */
+            otherCount: number | string;
+            buyingNote: null | string;
+            /** Format: int32 */
+            copy: null | number | string;
+            /** Format: double */
+            share: null | number | string;
+            /** @default false */
+            writeIn: boolean;
+            writerName?: null | string;
         };
         OwnItem: {
             /** Format: uuid */
@@ -1079,6 +1368,7 @@ export interface components {
             /** Format: int32 */
             quantity: number | string;
             goodForGroupGift: boolean;
+            openEnded: boolean;
         };
         OwnWishlist: {
             /** Format: uuid */
@@ -1092,6 +1382,14 @@ export interface components {
         ReorderRequest: {
             itemIds: string[];
         };
+        SetBuyingNote: {
+            note: null | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            copy: number | string;
+        };
         SetShare: {
             /** Format: double */
             share: null | number | string;
@@ -1099,10 +1397,30 @@ export interface components {
         StartGroupGift: {
             /** @default false */
             fromMine: boolean;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            copy: number | string;
         };
         StatusPage: {
             url: null | string;
             badge: null | string;
+        };
+        WriteInRequest: {
+            name: string;
+            link: null | string;
+            /** Format: double */
+            price: null | number | string;
+            notes: null | string;
+            /** Format: int32 */
+            quantity?: null | number | string;
+            goodForGroupGift?: null | boolean;
+            /** @default false */
+            reallyWant: boolean;
+            /** @default false */
+            gettingIt: boolean;
+            openEnded?: null | boolean;
         };
     };
     responses: never;

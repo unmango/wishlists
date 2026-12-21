@@ -1,39 +1,54 @@
-import { faPeopleGroup, faStar } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faInfinity, faPeopleGroup, faStar } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type FormEvent, useId, useState } from 'react';
 import type { OwnItem } from '../api';
-import { useAddItem, useEditItem, useRemoveItem } from '../hooks';
+import { useAddItem, useAddWriteIn, useEditItem, useEditWriteIn, useRemoveItem, useRemoveWriteIn } from '../hooks';
 import { BottomSheet } from './BottomSheet';
 import { fieldsFrom, type ItemErrors, type ItemFields, itemSchema, saveErrors, validationErrors } from './itemForm';
 
 type Props = {
-  /** The item to edit, or null to add a new one. Undefined closes the sheet. */
+  /** The item or write-in to edit, or null to add a new one. Undefined closes the sheet. */
   item: OwnItem | null | undefined;
+  /**
+   * The id of someone else's wishlist, for a write-in on it. The form then leaves out “really want”, which only the owner
+   * can say, and offers “I’m getting this” on adding.
+   */
+  writeInOn?: string;
   onClose: () => void;
 };
 
-export function ItemSheet({ item, onClose }: Props) {
+export function ItemSheet({ item, writeInOn, onClose }: Props) {
   const titleId = useId();
   return (
     <BottomSheet open={item !== undefined} onClose={onClose} labelledBy={titleId}>
       {/* Keyed so each opening resets the form to the item's current values. */}
-      {item !== undefined && <ItemForm key={item?.id ?? 'new'} item={item} titleId={titleId} onDone={onClose} />}
+      {item !== undefined && (
+        <ItemForm key={item?.id ?? 'new'} item={item} writeInOn={writeInOn} titleId={titleId} onDone={onClose} />
+      )}
     </BottomSheet>
   );
 }
 
-function ItemForm({ item, titleId, onDone }: { item: OwnItem | null; titleId: string; onDone: () => void }) {
+type FormProps = { item: OwnItem | null; writeInOn: string | undefined; titleId: string; onDone: () => void };
+
+function ItemForm({ item, writeInOn, titleId, onDone }: FormProps) {
   const [fields, setFields] = useState(() => fieldsFrom(item));
+  const [gettingIt, setGettingIt] = useState(true);
   const [invalid, setInvalid] = useState<ItemErrors>({});
   const errorId = useId();
   const add = useAddItem();
   const edit = useEditItem();
   const remove = useRemoveItem();
-  const busy = add.isMutating || edit.isMutating || remove.isMutating;
-  const failed = add.error ?? edit.error;
+  const addWriteIn = useAddWriteIn(writeInOn ?? '');
+  const editWriteIn = useEditWriteIn(writeInOn ?? '');
+  const removeWriteIn = useRemoveWriteIn(writeInOn ?? '');
+  const all = [add, edit, remove, addWriteIn, editWriteIn, removeWriteIn];
+  const busy = all.some(x => x.isMutating);
+  const failed = add.error ?? edit.error ?? addWriteIn.error ?? editWriteIn.error;
+  const removeFailed = remove.error ?? removeWriteIn.error;
   const errors: ItemErrors = {
     ...(failed && saveErrors(failed, 'Couldn’t save your change. Try again.')),
-    ...(remove.error && saveErrors(remove.error, 'Couldn’t remove the item. Try again.')),
+    ...(removeFailed && saveErrors(removeFailed, 'Couldn’t remove the item. Try again.')),
     ...invalid,
   };
 
@@ -51,13 +66,22 @@ function ItemForm({ item, titleId, onDone }: { item: OwnItem | null; titleId: st
       return;
     }
     setInvalid({});
-    if (item) void edit.trigger({ itemId: item.id, item: result.data }, { onSuccess: onDone });
-    else void add.trigger(result.data, { onSuccess: onDone });
+    const done = { onSuccess: onDone };
+    if (writeInOn) {
+      const writeIn = { ...result.data, reallyWant: false, gettingIt: !item && gettingIt };
+      if (item) void editWriteIn.trigger({ itemId: item.id, item: writeIn }, done);
+      else void addWriteIn.trigger(writeIn, done);
+    } else if (item) void edit.trigger({ itemId: item.id, item: result.data }, done);
+    else void add.trigger(result.data, done);
   }
 
   function removeItem() {
-    if (!item || !window.confirm(`Remove “${item.name}” from your list?`)) return;
-    void remove.trigger(item.id, { onSuccess: onDone });
+    if (!item) return;
+    if (!window.confirm(writeInOn ? `Remove your write-in “${item.name}”?` : `Remove “${item.name}” from your list?`)) {
+      return;
+    }
+    if (writeInOn) void removeWriteIn.trigger(item.id, { onSuccess: onDone });
+    else void remove.trigger(item.id, { onSuccess: onDone });
   }
 
   /** Props tying an input to its error message. */
@@ -79,7 +103,7 @@ function ItemForm({ item, titleId, onDone }: { item: OwnItem | null; titleId: st
           Cancel
         </button>
         <h2 id={titleId} className='m-0 font-display text-lg font-extrabold'>
-          {item ? 'Edit item' : 'Add item'}
+          {writeInOn ? (item ? 'Edit write-in' : 'Write in an item') : item ? 'Edit item' : 'Add item'}
         </h2>
         <button
           type='submit'
@@ -139,19 +163,40 @@ function ItemForm({ item, titleId, onDone }: { item: OwnItem | null; titleId: st
           {errors.price && <span id={`${errorId}-price`} className='text-danger'>{errors.price}</span>}
         </label>
 
-        <label className='flex w-28 flex-col gap-1.5 text-[13px] font-medium text-soft'>
-          How many?
-          <input
-            {...described('quantity')}
-            className={input('quantity')}
-            inputMode='numeric'
-            value={fields.quantity}
-            onChange={e => set('quantity', e.target.value)}
-            maxLength={2}
-          />
-          {errors.quantity && <span id={`${errorId}-quantity`} className='text-danger'>{errors.quantity}</span>}
-        </label>
+        {!fields.openEnded && (
+          <label className='flex w-28 flex-col gap-1.5 text-[13px] font-medium text-soft'>
+            How many?
+            <input
+              {...described('quantity')}
+              className={input('quantity')}
+              inputMode='numeric'
+              value={fields.quantity}
+              onChange={e => set('quantity', e.target.value)}
+              maxLength={2}
+            />
+            {errors.quantity && <span id={`${errorId}-quantity`} className='text-danger'>{errors.quantity}</span>}
+          </label>
+        )}
       </div>
+      {item?.openEnded && !fields.openEnded && fields.quantity === '' && (
+        <p className='m-0 text-[13px] text-soft'>Leave “How many?” empty to keep every copy gift-givers took.</p>
+      )}
+
+      <button
+        type='button'
+        aria-pressed={fields.openEnded}
+        onClick={() => set('openEnded', !fields.openEnded)}
+        className={`flex h-13 items-center gap-2.5 rounded-xl border px-3.5 text-left text-base ${
+          fields.openEnded ? 'border-primary bg-chip' : 'border-field bg-card'
+        }`}
+      >
+        <FontAwesomeIcon
+          icon={faInfinity}
+          className={`text-lg ${fields.openEnded ? 'text-primary' : 'text-field'}`}
+          aria-hidden='true'
+        />
+        As many as people give
+      </button>
 
       <label className='flex flex-col gap-1.5 text-[13px] font-medium text-soft'>
         Notes (optional)
@@ -167,21 +212,23 @@ function ItemForm({ item, titleId, onDone }: { item: OwnItem | null; titleId: st
         {errors.notes && <span id={`${errorId}-notes`} className='text-danger'>{errors.notes}</span>}
       </label>
 
-      <button
-        type='button'
-        aria-pressed={fields.reallyWant}
-        onClick={() => set('reallyWant', !fields.reallyWant)}
-        className={`flex h-13 items-center gap-2.5 rounded-xl border px-3.5 text-left text-base ${
-          fields.reallyWant ? 'border-accent bg-accent-soft' : 'border-field bg-card'
-        }`}
-      >
-        <FontAwesomeIcon
-          icon={faStar}
-          className={`text-lg ${fields.reallyWant ? 'text-accent' : 'text-field'}`}
-          aria-hidden='true'
-        />
-        I really want this
-      </button>
+      {!writeInOn && (
+        <button
+          type='button'
+          aria-pressed={fields.reallyWant}
+          onClick={() => set('reallyWant', !fields.reallyWant)}
+          className={`flex h-13 items-center gap-2.5 rounded-xl border px-3.5 text-left text-base ${
+            fields.reallyWant ? 'border-accent bg-accent-soft' : 'border-field bg-card'
+          }`}
+        >
+          <FontAwesomeIcon
+            icon={faStar}
+            className={`text-lg ${fields.reallyWant ? 'text-accent' : 'text-field'}`}
+            aria-hidden='true'
+          />
+          I really want this
+        </button>
+      )}
 
       <button
         type='button'
@@ -199,6 +246,24 @@ function ItemForm({ item, titleId, onDone }: { item: OwnItem | null; titleId: st
         Good for a group gift
       </button>
 
+      {writeInOn && !item && (
+        <button
+          type='button'
+          aria-pressed={gettingIt}
+          onClick={() => setGettingIt(x => !x)}
+          className={`flex h-13 items-center gap-2.5 rounded-xl border px-3.5 text-left text-base ${
+            gettingIt ? 'border-primary bg-chip' : 'border-field bg-card'
+          }`}
+        >
+          <FontAwesomeIcon
+            icon={faCheck}
+            className={`text-lg ${gettingIt ? 'text-primary' : 'text-field'}`}
+            aria-hidden='true'
+          />
+          I’m getting this
+        </button>
+      )}
+
       {item && (
         <button
           type='button'
@@ -206,7 +271,7 @@ function ItemForm({ item, titleId, onDone }: { item: OwnItem | null; titleId: st
           disabled={busy}
           className='h-11 text-base font-medium text-danger disabled:opacity-50'
         >
-          Remove from my list
+          {writeInOn ? 'Remove write-in' : 'Remove from my list'}
         </button>
       )}
     </form>

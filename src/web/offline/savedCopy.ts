@@ -10,7 +10,8 @@ export const keeps = (path: string) => keptAsIs.has(path) || giftWishlistPath.te
 
 /**
  * What the saved copy keeps of an API answer, or undefined when it keeps nothing. Someone else's
- * wishlist loses every bought mark and group gift before it reaches storage, so a mark never lands on disk.
+ * wishlist loses every bought mark, group gift and write-in before it reaches storage, so none of them lands on disk,
+ * where a shared or borrowed phone could show one to the owner.
  */
 export function savedCopyOf(path: string, body: unknown): unknown {
   if (keptAsIs.has(path)) return body;
@@ -21,5 +22,6 @@ export function savedCopyOf(path: string, body: unknown): unknown {
     ...list,
     // Only marks keep a removed item visible, so dropping the marks drops the item too.
     items: list.items.filter(x => !x.removedByOwner).map(x => ({ ...x, copies: [] })),
+    writeIns: [],
   } satisfies GiftWishlist;
 }

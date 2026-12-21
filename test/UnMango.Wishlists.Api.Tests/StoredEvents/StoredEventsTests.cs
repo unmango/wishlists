@@ -30,7 +30,10 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 	private static readonly Guid Hat = Guid.Parse("0195a000-0000-7000-8000-0000000000c2");
 	private static readonly Guid Scarf = Guid.Parse("0195a000-0000-7000-8000-0000000000c3");
 	private static readonly Guid BoardGame = Guid.Parse("0195a000-0000-7000-8000-0000000000c4");
+	private static readonly Guid GiftCard = Guid.Parse("0195a000-0000-7000-8000-0000000000c5");
 	private static readonly Guid Cy = Guid.Parse("0195a000-0000-7000-8000-00000000c001");
+	private static readonly Guid Puzzle = Guid.Parse("0195a000-0000-7000-8000-0000000000e1");
+	private static readonly Guid Kite = Guid.Parse("0195a000-0000-7000-8000-0000000000e2");
 	private static readonly Guid GroupGift = Guid.Parse("0195a000-0000-7000-8000-0000000000d1");
 
 	private static readonly JsonSerializerOptions Readable = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -69,7 +72,7 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 		var purchases = await session.LoadAsync<PurchasesView>(AdaPurchases, Ct);
 
 		Assert.Equal(new MemberView(Ada, "100000000000000000001", "ada@example.com", "Ada Example", "https://example.com/ada.png",
-			new AppearanceChosen("indigo", "dark"), "Ace"), ada);
+			new AppearanceChosen("indigo", "dark"), "Ace", SurpriseMe: true), ada);
 		Assert.Equal(new MemberView(Bob, "100000000000000000002", "bob@example.com", "Bob Example", null), bob);
 
 		Assert.NotNull(wishlist);
@@ -78,7 +81,9 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 		Assert.Equal("Bob's list of board games, puzzles, books and anything with dinosaurs", bobWishlist?.Title);
 		Assert.NotNull(cyWishlist);
 		Assert.Null(cyWishlist.Title);
+		// Items stored before open-ended items read as not open-ended.
 		Assert.Equal<WishlistItem>([
+			new(GiftCard, "Gift card", null, 25m, "Any bookshop", false, GoodForGroupGift: true, OpenEnded: true),
 			new(BoardGame, "Board game", null, 60m, null, false, Quantity: 3, GoodForGroupGift: true),
 			new(Socks, "Socks", "https://shop.example.com/socks", 12.50m, "Wool, size L", true, ThumbnailUrl: "https://cdn.example.com/socks.png"),
 			new(Scarf, "Scarf", null, null, null, false, Quantity: 2),
@@ -89,11 +94,17 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 		Assert.Equal(AdaWishlist, purchases.WishlistId);
 		// Marks from before quantities each hold one copy.
 		Assert.Equal(
-			[(Socks, null, [Bob]), (BoardGame, GroupGift, [Bob, Cy])],
+			[(Socks, null, [Bob]), (BoardGame, GroupGift, [Bob, Cy]), (Kite, null, [Bob])],
 			purchases.Copies.Select(x => (x.ItemId, x.GroupGiftId, x.MemberIds.ToArray())).ToArray(),
 			(x, y) => x.ItemId == y.ItemId && x.GroupGiftId == y.GroupGiftId && x.Item3.SequenceEqual(y.Item3));
 		var groupGift = purchases.GroupGift(GroupGift)!;
 		Assert.Equal((25.50m, null), (groupGift.ShareOf(Bob), groupGift.ShareOf(Cy)));
+		Assert.Equal(["Grey pair", "The space one", null], purchases.Copies.Select(x => x.BuyingNote));
+		Assert.Equal<WriteIn>([
+			new(Cy, new(Kite, "Red kite", "https://shop.example.com/kite", 15.50m, "Any size", false, Removed: true, Quantity: 2)),
+			new(Bob, new(Puzzle, "Puzzle", "https://shop.example.com/puzzle", 30m, "1000 pieces", false,
+				ThumbnailUrl: "https://cdn.example.com/puzzle.png", GoodForGroupGift: true, OpenEnded: true)),
+		], purchases.WriteIns);
 	}
 
 	public static TheoryData<string> EventTypes() => new(AppliedEventTypes().Select(x => x.Name));

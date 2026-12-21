@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.1.17](https://github.com/unmango/wishlists/compare/v0.1.16...v0.1.17) (2026-12-19)
+
+
+### Features
+
+* add Surprise me to hide other gift-givers' names ([#618](https://github.com/unmango/wishlists/issues/618)) ([70581f9](https://github.com/unmango/wishlists/commit/70581f9aa3a6eb5c7c89019e694e2c361999d414))
+* let gift-givers add buying notes to copies they take ([#619](https://github.com/unmango/wishlists/issues/619)) ([59cdfd2](https://github.com/unmango/wishlists/commit/59cdfd24a8f5290823f8780fe5d7d9ee90c663c3))
+* let gift-givers fold the Already taken group ([#620](https://github.com/unmango/wishlists/issues/620)) ([e28967e](https://github.com/unmango/wishlists/commit/e28967e96a28c66f10425f2d093b43304e074f92))
+* let owners mark an item open-ended ([#624](https://github.com/unmango/wishlists/issues/624)) ([5de91f0](https://github.com/unmango/wishlists/commit/5de91f04c81d4a2a74cb01c37c59646ec3565deb))
+* show my share on What I'm buying ([#623](https://github.com/unmango/wishlists/issues/623)) ([028d0a9](https://github.com/unmango/wishlists/commit/028d0a9d188d837918aaa1df5eff9cd4e0bf4ef7))
+* show still needed and covered on group gifts ([#622](https://github.com/unmango/wishlists/issues/622)) ([2e5eebe](https://github.com/unmango/wishlists/commit/2e5eebee54448cdf978c6c6f9709a0afa315f8f0))
+* **web:** keep cards a gift-giver acts on in place for the visit ([#621](https://github.com/unmango/wishlists/issues/621)) ([b3e3cae](https://github.com/unmango/wishlists/commit/b3e3caeab5b9a2e31351ff47cf28f68d8b6e5eff))
+
+
+### Bug Fixes
+
+* **nix:** regenerate bun.nix and define Available ([#611](https://github.com/unmango/wishlists/issues/611)) ([cd1a528](https://github.com/unmango/wishlists/commit/cd1a52847d477d7aa0e143d635f663c1002559f3))
+
+
+### Documentation
+
+* **context:** add Buying note term ([#614](https://github.com/unmango/wishlists/issues/614)) ([b9f7390](https://github.com/unmango/wishlists/commit/b9f739018455dd53c308ffa966a6f6d72bf6cb0b))
+* **context:** define Surprise me ([#613](https://github.com/unmango/wishlists/issues/613)) ([72cfe64](https://github.com/unmango/wishlists/commit/72cfe645a4831aa198fc3899465a263cb4d4681d))
+
+
+### Dependencies
+
+* update all non-major dependencies ([#604](https://github.com/unmango/wishlists/issues/604)) ([47e1f7d](https://github.com/unmango/wishlists/commit/47e1f7d1ecb12d82d60d791da48eeb4ac53b9ae7))
+
 ## [0.1.16](https://github.com/unmango/wishlists/compare/v0.1.15...v0.1.16) (2026-12-14)
 
 

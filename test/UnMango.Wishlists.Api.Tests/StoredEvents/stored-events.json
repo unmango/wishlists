@@ -29,6 +29,13 @@
           "data": {
             "Name": "Ace"
           }
+        },
+        {
+          "type": "surprise_me_chosen",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.SurpriseMeChosen, UnMango.Wishlists.Api",
+          "data": {
+            "On": true
+          }
         }
       ]
     },
@@ -168,6 +175,37 @@
             "ReallyWant": false,
             "Quantity": 2,
             "GoodForGroupGift": false
+          }
+        },
+        {
+          "type": "item_added",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.ItemAdded, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000c5",
+            "Name": "Gift card",
+            "Link": null,
+            "Price": 25,
+            "Notes": null,
+            "ReallyWant": false,
+            "Position": 0,
+            "Quantity": 1,
+            "GoodForGroupGift": true,
+            "OpenEnded": true
+          }
+        },
+        {
+          "type": "item_edited",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.ItemEdited, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000c5",
+            "Name": "Gift card",
+            "Link": null,
+            "Price": 25,
+            "Notes": "Any bookshop",
+            "ReallyWant": false,
+            "Quantity": 1,
+            "GoodForGroupGift": true,
+            "OpenEnded": true
           }
         }
       ]
@@ -314,6 +352,96 @@
             "GroupGiftId": "0195a000-0000-7000-8000-0000000000d1",
             "MemberId": "0195a000-0000-7000-8000-00000000b001",
             "Share": 25.50
+          }
+        },
+        {
+          "type": "buying_note_set",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.BuyingNoteSet, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000c1",
+            "MemberId": "0195a000-0000-7000-8000-00000000b001",
+            "GroupGiftId": null,
+            "Copy": 0,
+            "Note": "Grey pair"
+          }
+        },
+        {
+          "type": "buying_note_set",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.BuyingNoteSet, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000c4",
+            "MemberId": "0195a000-0000-7000-8000-00000000c001",
+            "GroupGiftId": "0195a000-0000-7000-8000-0000000000d1",
+            "Copy": 0,
+            "Note": "The space one"
+          }
+        },
+        {
+          "type": "write_in_added",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WriteInAdded, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000e1",
+            "WriterId": "0195a000-0000-7000-8000-00000000b001",
+            "Name": "Puzzle",
+            "Link": "https://shop.example.com/puzzle",
+            "Price": 30,
+            "Notes": "1000 pieces",
+            "Quantity": 1,
+            "GoodForGroupGift": true,
+            "OpenEnded": true
+          }
+        },
+        {
+          "type": "write_in_thumbnail_found",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WriteInThumbnailFound, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000e1",
+            "Link": "https://shop.example.com/puzzle",
+            "ImageUrl": "https://cdn.example.com/puzzle.png"
+          }
+        },
+        {
+          "type": "write_in_added",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WriteInAdded, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000e2",
+            "WriterId": "0195a000-0000-7000-8000-00000000c001",
+            "Name": "Kite",
+            "Link": null,
+            "Price": null,
+            "Notes": null,
+            "Quantity": 1,
+            "GoodForGroupGift": false,
+            "OpenEnded": false
+          }
+        },
+        {
+          "type": "item_marked_bought",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.ItemMarkedBought, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000e2",
+            "BuyerId": "0195a000-0000-7000-8000-00000000b001"
+          }
+        },
+        {
+          "type": "write_in_edited",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WriteInEdited, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000e2",
+            "Name": "Red kite",
+            "Link": "https://shop.example.com/kite",
+            "Price": 15.5,
+            "Notes": "Any size",
+            "Quantity": 2,
+            "GoodForGroupGift": false,
+            "OpenEnded": false
+          }
+        },
+        {
+          "type": "write_in_removed",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WriteInRemoved, UnMango.Wishlists.Api",
+          "data": {
+            "ItemId": "0195a000-0000-7000-8000-0000000000e2"
           }
         }
       ]
