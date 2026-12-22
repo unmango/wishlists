@@ -57,7 +57,7 @@ describe('resolve with a wishlist theme', () => {
       ['light', true, 'light'],
       ['dark', false, 'dark'],
     ] as const,
-  )('the owner’s theme shows in the viewer’s mode %s with the phone in dark=%p', (mode, phoneDark, scheme) => {
+  )('a wishlist theme takes the viewer’s mode %s with the phone in dark=%p', (mode, phoneDark, scheme) => {
     expect(resolve({ themeId: 'plum', mode }, phoneDark, 'forest')).toEqual({
       theme: forest,
       scheme,
@@ -65,7 +65,7 @@ describe('resolve with a wishlist theme', () => {
     });
   });
 
-  test('the owner’s theme shows to a viewer without an appearance, following the phone', () => {
+  test('a wishlist theme takes the phone’s light or dark for a viewer without an appearance', () => {
     expect(resolve(null, true, 'forest')).toEqual({ theme: forest, scheme: 'dark', version: forest.dark });
   });
 

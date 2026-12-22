@@ -112,7 +112,7 @@ export function useSetWishlistTheme() {
   return useSWRMutation('set-wishlist-theme', async (_, { arg }: { arg: string | null }) => {
     const { data } = await client.PUT('/api/wishlists/mine/theme', { body: { themeId: arg } });
     if (!data) return;
-    // Passing data keeps the list on screen, so the theme doesn't flash back to mine while SWR refetches.
+    // Passing data keeps the list on screen, so SWR doesn't swap my appearance back in while it refetches.
     await Promise.all([mutate(['/api/wishlists/mine'], data), mutate(['/api/members'])]);
   }, options);
 }

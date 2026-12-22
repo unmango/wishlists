@@ -119,9 +119,9 @@ export function MyList({ me }: { me: Me }) {
   const reorder = useReorderItems();
   const untitled = wishlistName(null, me.displayName);
   const stopRenaming = () => setRenaming(false);
-  // Set while the owner picks a wishlist theme: the pick to preview, null for None.
-  const [preview, setPreview] = useState<{ themeId: string | null }>();
-  useWishlistTheme(preview ? preview.themeId : data?.themeId);
+  // Set while the owner picks a wishlist theme: the pick to preview, null for None. Read-only mode drops the preview.
+  const [picking, setPicking] = useState<{ themeId: string | null }>();
+  useWishlistTheme(picking && !readOnly ? picking.themeId : data?.themeId);
 
   // Reordering always shows the owner's order, and leaves the view on it.
   function startReorder() {
@@ -161,8 +161,8 @@ export function MyList({ me }: { me: Me }) {
               <button
                 type='button'
                 aria-label='Pick wishlist theme'
-                aria-expanded={!!preview}
-                onClick={() => setPreview(preview ? undefined : { themeId: data.themeId })}
+                aria-expanded={!!picking}
+                onClick={() => setPicking(picking ? undefined : { themeId: data.themeId })}
                 className='flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-soft'
               >
                 <FontAwesomeIcon icon={faPalette} aria-hidden='true' />
@@ -180,11 +180,11 @@ export function MyList({ me }: { me: Me }) {
         />
       )}
 
-      {preview && !readOnly && (
+      {picking && !readOnly && (
         <ThemeForm
-          preview={preview.themeId}
-          onPreview={themeId => setPreview({ themeId })}
-          onDone={() => setPreview(undefined)}
+          preview={picking.themeId}
+          onPreview={themeId => setPicking({ themeId })}
+          onDone={() => setPicking(undefined)}
         />
       )}
 
