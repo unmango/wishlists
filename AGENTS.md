@@ -1,10 +1,10 @@
-## Keep the household private
+## Keep every circle private
 
-This repo is public. Nothing pushed to GitHub may identify the household or what they want. That covers issues, PRs, commits, code comments, docs, test data, screenshots and release notes, here and in UnstoppableMango/the-cluster.
+This repo is public. Nothing pushed to GitHub may identify any circle, its members or what they want. The rule covers every circle the app hosts, not only the maintainer's. That covers issues, PRs, commits, code comments, docs, test data, screenshots and release notes, here and in UnstoppableMango/the-cluster.
 
-- **Never write** members' names, emails, relationships or ages, how many members there are, anything on a real wishlist (items, gift ideas, who bought what), or when the household will use something.
-- **Use role words** from `CONTEXT.md` instead: member, owner, gift-giver, the household. "A member reported...", not a name.
-- **Name the maintainer** only by GitHub handle (`UnstoppableMango`) or as "the maintainer", never by first name next to household details.
+- **Never write** members' names, emails, relationships or ages, circle names, how many members or circles there are, who is in which circle, anything on a real wishlist (items, gift ideas, who bought what), or when a circle will use something.
+- **Use role words** from `CONTEXT.md` instead: circle, member, owner, gift-giver. "A member reported...", not a name.
+- **Name the maintainer** only by GitHub handle (`UnstoppableMango`) or as "the maintainer", never by first name next to any circle's details.
 - **Test data and screenshots** use made-up people on `example.com` (Ada, Bob, ...), never real data from the live site.
 - **Keep private details** in project memory or chat, never in the repo. If a task needs one, paraphrase it with role words before you push it to GitHub.
 
