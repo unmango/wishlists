@@ -6,6 +6,7 @@ import { Avatar, Card, ErrorMessage, Loading, Screen } from '../components/ui';
 import { YouSheet } from '../components/YouSheet';
 import { toNumber, wishlistName } from '../format';
 import { href, useMembers } from '../hooks';
+import { CircleTitle } from '../prototype/circleSwitcher';
 
 function summary(member: Member): string {
   const items = toNumber(member.itemCount) ?? 0;
@@ -25,7 +26,7 @@ export function Family({ me }: { me: Me }) {
       <header className='mb-4 flex items-end gap-2 bg-hero px-5 pt-14 pb-6 text-white'>
         <div className='flex flex-1 flex-col gap-1'>
           <div className='text-sm text-hero-muted'>Hi, {me.displayName}</div>
-          <h1 className='m-0 font-display text-[32px] leading-tight font-extrabold tracking-tight'>Family</h1>
+          <CircleTitle />
         </div>
         <button
           type='button'

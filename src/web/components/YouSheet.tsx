@@ -6,6 +6,7 @@ import { modes, themeFor, themes } from '../appearance/appearance';
 import { displayNameLimit, memberUsingName, parseDisplayName } from '../displayName';
 import { useMembers, useReadOnly, useSetAppearance, useSetDisplayName, useSetSurpriseMe, useSignOut } from '../hooks';
 import { BottomSheet } from './BottomSheet';
+import { YouSheetCircles } from '../prototype/circleSwitcher';
 import { ErrorMessage } from './ui';
 
 type Props = { me: Me; open: boolean; onClose: () => void };
@@ -122,6 +123,8 @@ export function YouSheet({ me, open, onClose }: Props) {
           Done
         </button>
       </div>
+
+      <YouSheetCircles />
 
       <DisplayNameForm me={me} readOnly={readOnly} />
 

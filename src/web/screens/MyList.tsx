@@ -12,6 +12,7 @@ import { wishlistName } from '../format';
 import { useMyWishlist, useReadOnly, useRenameWishlist, useReorderItems, useSort } from '../hooks';
 import { type PickedFile, readCsvFile } from '../import/csvImport';
 import { sortItems } from '../sorting/sorts';
+import { circleEyebrow, useCircles } from '../prototype/circleSwitcher';
 
 function RenameForm({ current, untitled, onDone }: { current: string | null; untitled: string; onDone: () => void }) {
   const [name, setName] = useState(current ?? '');
@@ -63,6 +64,7 @@ function RenameForm({ current, untitled, onDone }: { current: string | null; unt
 export function MyList({ me }: { me: Me }) {
   const { data, error, isLoading, mutate } = useMyWishlist();
   const readOnly = !!useReadOnly();
+  const circle = useCircles();
   // undefined: sheet closed. null: adding. An item: editing it.
   const [sheetItem, setSheetItem] = useState<OwnItem | null | undefined>(undefined);
   const [renaming, setRenaming] = useState(false);
@@ -96,7 +98,7 @@ export function MyList({ me }: { me: Me }) {
     <Screen>
       {renaming && data ? <RenameForm current={data.title} untitled={untitled} onDone={stopRenaming} /> : (
         <PageHeader
-          eyebrow='My list'
+          eyebrow={circleEyebrow('My list', circle.variant, circle.current?.name, circle.many)}
           title={wishlistName(data?.title, me.displayName)}
           subtitle={me.displayName}
           action={data && !readOnly && (

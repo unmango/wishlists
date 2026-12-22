@@ -4,6 +4,7 @@ import { Card, ErrorMessage, Loading, PageHeader, Screen, Thumbnail } from '../c
 import { formatPrice, linkHost, toNumber } from '../format';
 import { href, useGiftAction, useMyPurchases, useReadOnly } from '../hooks';
 import { firstName, plural } from '../shares';
+import { circleEyebrow, useCircles } from '../prototype/circleSwitcher';
 
 function groupByOwner(purchases: MyPurchase[]) {
   const groups = new Map<string, { ownerName: string; wishlistId: string; items: MyPurchase[] }>();
@@ -91,6 +92,7 @@ function PurchaseRow({ item, ownerName }: { item: MyPurchase; ownerName: string 
 
 export function Buying() {
   const readOnly = !!useReadOnly();
+  const circle = useCircles();
   const { data, error, isLoading, mutate } = useMyPurchases(readOnly);
   // The total leaves out group gifts and counts only the copies I buy alone.
   const total = data?.reduce((sum, p) => sum + (p.groupGiftId ? 0 : (toNumber(p.price) ?? 0)), 0) ?? 0;
@@ -101,7 +103,7 @@ export function Buying() {
 
   return (
     <Screen>
-      <PageHeader eyebrow={eyebrow} title='What I’m buying' />
+      <PageHeader eyebrow={circleEyebrow(eyebrow, circle.variant, circle.current?.name, circle.many)} title='What I’m buying' />
 
       {isLoading && <Loading />}
       {readOnly && <p className='px-5 text-muted'>Available when you’re back online.</p>}

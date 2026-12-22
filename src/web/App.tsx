@@ -9,10 +9,12 @@ import { Family } from './screens/Family';
 import { MyList } from './screens/MyList';
 import { SignIn } from './screens/SignIn';
 import { TheirList } from './screens/TheirList';
+import { CircleChips, NoCircle, PrototypeSwitcher, useCircles } from './prototype/circleSwitcher';
 
 function App() {
   const { me, error, isLoading } = useMe();
   const route = useRoute();
+  const { circles } = useCircles();
 
   // The server's appearance, or the saved copy's while offline, replaces the one this phone remembered. A lost
   // session forgets it, so the sign-in screen shows the default theme.
@@ -34,16 +36,19 @@ function App() {
   // Without an answer about who's signed in, the app has no screen to show, so a 5xx or network failure means an outage.
   if (error) return isTrouble(error) ? <OutagePage /> : <ErrorMessage error={error} />;
   if (!me) return <SignIn />;
+  if (circles.length === 0) return <><NoCircle name={me.displayName} /><PrototypeSwitcher /></>;
 
   // Wider screens pin the tab bar along the top, so this padding keeps the page below it.
   return (
     <div className='md:pt-12'>
+      <CircleChips />
       <ReadOnlyBanner theirs={route.name === 'list' && !ownList} />
       {route.name === 'family' && <Family me={me} />}
       {route.name === 'list' && !ownList && <TheirList key={route.id} id={route.id} me={me} />}
       {route.name === 'mine' && <MyList me={me} />}
       {route.name === 'buying' && <Buying />}
       <TabBar active={route.name} />
+      <PrototypeSwitcher />
     </div>
   );
 }
