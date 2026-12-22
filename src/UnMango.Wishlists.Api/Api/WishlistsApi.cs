@@ -22,6 +22,8 @@ internal static partial class WishlistsApi
 	private const int MaxDisplayNameLength = 40;
 	private const int MaxBuyingNoteLength = 200;
 
+	private const string ThemeIdRule = "Theme id must be 1-40 lower-case letters, digits or dashes, starting with a letter.";
+
 	[GeneratedRegex("^[a-z][a-z0-9-]{0,39}\\z")]
 	private static partial Regex ThemeIdPattern();
 
@@ -57,7 +59,7 @@ internal static partial class WishlistsApi
 			) => {
 				var errors = new Dictionary<string, string[]>();
 				if (!ThemeIdPattern().IsMatch(req.ThemeId ?? "")) {
-					errors["themeId"] = ["Theme id must be 1-40 lower-case letters, digits or dashes, starting with a letter."];
+					errors["themeId"] = [ThemeIdRule];
 				}
 				if (req.Mode is not ("phone" or "light" or "dark")) errors["mode"] = ["Mode must be phone, light or dark."];
 				if (errors.Count > 0) return TypedResults.ValidationProblem(errors);
@@ -121,7 +123,8 @@ internal static partial class WishlistsApi
 						var wishlist = wishlistByOwner[x.Id];
 						var items = wishlist.CurrentItems.ToList();
 						return new Member(
-							x.Id, x.DisplayName, x.AvatarUrl, wishlist.Id, items.Count, items.Count(i => i.ReallyWant), wishlist.Title);
+							x.Id, x.DisplayName, x.AvatarUrl, wishlist.Id, items.Count, items.Count(i => i.ReallyWant), wishlist.Title,
+							wishlist.ThemeId);
 					})
 					.ToList();
 
@@ -208,6 +211,31 @@ internal static partial class WishlistsApi
 				await session.SaveChangesAsync(cancellationToken);
 
 				return TypedResults.Ok(ToOwn(stream.Aggregate! with { Title = title }));
+			});
+
+			mine.MapPut("/theme", async Task<Results<Ok<OwnWishlist>, NotFound, ValidationProblem>> (
+				ClaimsPrincipal user,
+				[FromServices] IDocumentSession session,
+				[FromBody] ChooseWishlistTheme req,
+				CancellationToken cancellationToken
+			) => {
+				// Only the shape: the app's catalog decides which ids it knows.
+				if (req.ThemeId is { } themeId && !ThemeIdPattern().IsMatch(themeId)) {
+					return TypedResults.ValidationProblem(new Dictionary<string, string[]> {
+						["themeId"] = [ThemeIdRule],
+					});
+				}
+
+				if (await OwnWishlistAsync(session, user.MemberId, cancellationToken) is not { } current) {
+					return TypedResults.NotFound();
+				}
+
+				var stream = await session.Events.FetchForWriting<WishlistView>(current.Id, cancellationToken);
+				var chosen = new WishlistThemeChosen(req.ThemeId);
+				stream.AppendOne(chosen);
+				await session.SaveChangesAsync(cancellationToken);
+
+				return TypedResults.Ok(ToOwn(stream.Aggregate!.Apply(chosen)));
 			});
 
 			mine.MapPost("/items", async Task<Results<Created<OwnItem>, NotFound, ValidationProblem>> (
@@ -395,7 +423,8 @@ internal static partial class WishlistsApi
 				return TypedResults.Ok(new GiftWishlist(
 					wishlist.Id, wishlist.Title, wishlist.OwnerId, names.GetValueOrDefault(wishlist.OwnerId, ""),
 					ToGift(wishlist.Items.Select(x => (x, (Guid?)null))),
-					ToGift(purchases?.WriteIns.Select(x => (x.Item, (Guid?)x.WriterId)) ?? [])));
+					ToGift(purchases?.WriteIns.Select(x => (x.Item, (Guid?)x.WriterId)) ?? []),
+					wishlist.ThemeId));
 			});
 
 			endpoints.MapGet("/items/{itemId:guid}/thumbnail", async Task<Results<FileContentHttpResult, NotFound>> (
@@ -738,7 +767,8 @@ internal static partial class WishlistsApi
 	private static OwnWishlist ToOwn(WishlistView wishlist) => new(
 		wishlist.Id,
 		wishlist.Title,
-		wishlist.CurrentItems.Select(ToOwn).ToList());
+		wishlist.CurrentItems.Select(ToOwn).ToList(),
+		wishlist.ThemeId);
 
 	private static OwnItem ToOwn(WishlistItem x) =>
 		new(x.Id, x.Name, x.Link, x.Price, x.Notes, x.ReallyWant, ThumbnailPath.For(x), x.Quantity, x.GoodForGroupGift, x.OpenEnded);

@@ -33,7 +33,8 @@ public sealed record Member(
 	Guid WishlistId,
 	int ItemCount,
 	int ReallyWantCount,
-	string? WishlistTitle);
+	string? WishlistTitle,
+	string? WishlistThemeId);
 
 /// <summary>An item the owner saves.</summary>
 /// <param name="Quantity">
@@ -86,6 +87,10 @@ public sealed record SetShare(decimal? Share);
 /// <summary>The owner's new wishlist title, or null to clear it.</summary>
 public sealed record RenameWishlist(string? Name);
 
+/// <summary>The wishlist theme gift-givers see on my wishlist, or null to show them their own appearance.</summary>
+/// <param name="ThemeId">Any well-formed id, as for an appearance.</param>
+public sealed record ChooseWishlistTheme(string? ThemeId);
+
 /// <summary>Items to add to your own wishlist at once, from a file the owner picked.</summary>
 public sealed record ImportRequest(IReadOnlyList<ItemRequest> Items);
 
@@ -110,7 +115,7 @@ public sealed record OwnItem(
 	bool OpenEnded);
 
 /// <summary>A wishlist as its owner sees it. Deliberately has no bought fields.</summary>
-public sealed record OwnWishlist(Guid Id, string? Title, IReadOnlyList<OwnItem> Items);
+public sealed record OwnWishlist(Guid Id, string? Title, IReadOnlyList<OwnItem> Items, string? ThemeId);
 
 /// <summary>An item as a gift-giver sees it.</summary>
 /// <param name="RemovedByOwner">On a write-in, whether its writer removed it.</param>
@@ -147,7 +152,8 @@ public sealed record GiftWishlist(
 	Guid OwnerId,
 	string OwnerName,
 	IReadOnlyList<GiftItem> Items,
-	IReadOnlyList<GiftItem> WriteIns);
+	IReadOnlyList<GiftItem> WriteIns,
+	string? ThemeId);
 
 /// <summary>A copy the signed-in member took on someone else's list, alone or in a group gift.</summary>
 /// <param name="Others">The names of everyone else in the group gift, or none when the member has Surprise me on.</param>

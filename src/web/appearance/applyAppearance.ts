@@ -5,15 +5,29 @@ import { resolve } from './appearance';
 const storageKey = 'wishlists.appearance';
 const phoneDark = window.matchMedia('(prefers-color-scheme: dark)');
 let current: Appearance | null = null;
+let wishlistThemeId: string | null = null;
 
-/** Sets the app's color variables, color scheme and status bar color from an appearance. */
-export function applyAppearance(appearance: Appearance | null) {
-  current = appearance;
-  const { scheme, version } = resolve(appearance, phoneDark.matches);
+function apply() {
+  const { scheme, version } = resolve(current, phoneDark.matches, wishlistThemeId);
   const root = document.documentElement.style;
   for (const [name, value] of Object.entries(version.colors)) root.setProperty(`--wl-${name}`, value);
   root.colorScheme = scheme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', version.bar);
+}
+
+/** Sets the app's color variables, color scheme and status bar color from the viewer's appearance. */
+export function applyAppearance(appearance: Appearance | null) {
+  current = appearance;
+  apply();
+}
+
+/**
+ * Shows the owner's wishlist theme over the viewer's appearance while a wishlist screen is open; null reapplies the
+ * viewer's appearance. The phone never remembers a wishlist theme: only `rememberAppearance` stores anything.
+ */
+export function applyWishlistTheme(themeId: string | null) {
+  wishlistThemeId = themeId;
+  apply();
 }
 
 /** Applies and keeps the appearance on this phone, so the app shows it straight away on the next launch. */
@@ -47,5 +61,5 @@ function remembered(): Appearance | null {
 /** Applies the remembered appearance before the first render, and reapplies it whenever the phone switches light or dark. */
 export function startAppearance() {
   applyAppearance(remembered());
-  phoneDark.addEventListener('change', () => applyAppearance(current));
+  phoneDark.addEventListener('change', apply);
 }

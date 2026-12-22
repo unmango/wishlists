@@ -79,8 +79,12 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 		Assert.Equal((Ada, "Ada's winter list", AdaPurchases), (wishlist.OwnerId, wishlist.Title, wishlist.PurchasesId));
 		// The 60-character limit leaves titles stored before it untouched.
 		Assert.Equal("Bob's list of board games, puzzles, books and anything with dinosaurs", bobWishlist?.Title);
+		Assert.Equal("plum", bobWishlist?.ThemeId);
 		Assert.NotNull(cyWishlist);
 		Assert.Null(cyWishlist.Title);
+		// Wishlists stored before wishlist themes have none, and a null theme id clears a chosen one.
+		Assert.Null(wishlist.ThemeId);
+		Assert.Null(cyWishlist.ThemeId);
 		// Items stored before open-ended items read as not open-ended.
 		Assert.Equal<WishlistItem>([
 			new(GiftCard, "Gift card", null, 25m, "Any bookshop", false, GoodForGroupGift: true, OpenEnded: true),

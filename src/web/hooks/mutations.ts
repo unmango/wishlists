@@ -106,6 +106,17 @@ export function useRenameWishlist() {
   }, options);
 }
 
+/** Saves the wishlist theme gift-givers see on my wishlist, or clears it with null. */
+export function useSetWishlistTheme() {
+  const mutate = useMutate();
+  return useSWRMutation('set-wishlist-theme', async (_, { arg }: { arg: string | null }) => {
+    const { data } = await client.PUT('/api/wishlists/mine/theme', { body: { themeId: arg } });
+    if (!data) return;
+    // Passing data keeps the list on screen, so SWR doesn't swap my appearance back in while it refetches.
+    await Promise.all([mutate(['/api/wishlists/mine'], data), mutate(['/api/members'])]);
+  }, options);
+}
+
 /** Refreshes someone else's list after a change to a write-in, and again once the server has had time to find a new link's thumbnail. */
 function useRefreshWriteIns(wishlistId: string) {
   const refresh = useRefreshMarks(wishlistId);

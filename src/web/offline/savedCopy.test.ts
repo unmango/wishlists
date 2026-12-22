@@ -25,6 +25,7 @@ const theirList: GiftWishlist = {
   title: 'Bob’s list',
   ownerId: 'bob',
   ownerName: 'Bob Example',
+  themeId: 'forest',
   items: [
     item('bought', {
       copies: [{ groupGiftId: null, givers: [{ id: 'ada', name: 'Ada' }], buyingNote: 'The red one' }],
@@ -63,6 +64,14 @@ describe('savedCopyOf', () => {
 
     expect(saved.writeIns).toEqual([]);
     for (const text of ['Puzzle', 'Kite', 'Cy']) expect(JSON.stringify(saved)).not.toContain(text);
+  });
+
+  test('keeps the wishlist theme on someone else’s wishlist and on members', () => {
+    const saved = savedCopyOf('/api/wishlists/0b6f7c1e-2a8e-4c1e-9d6a-1f2e3d4c5b6a', theirList) as GiftWishlist;
+    const members = [{ id: 'bob', wishlistThemeId: 'forest' }];
+
+    expect(saved.themeId).toBe('forest');
+    expect(savedCopyOf('/api/members', members)).toEqual([{ id: 'bob', wishlistThemeId: 'forest' }]);
   });
 
   test('keeps who’s signed in, the member list and my own wishlist as they are', () => {

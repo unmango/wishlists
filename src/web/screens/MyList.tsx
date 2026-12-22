@@ -1,4 +1,4 @@
-import { faFileImport, faPen, faPlus, faSort } from '@fortawesome/free-solid-svg-icons';
+import { faFileImport, faPalette, faPen, faPlus, faSort } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type ChangeEvent, type FormEvent, useRef, useState } from 'react';
 import type { Me, OwnItem } from '../api';
@@ -7,9 +7,18 @@ import { ItemSheet } from '../components/ItemSheet';
 import { OwnItemSummary } from '../components/OwnItemSummary';
 import { ReorderList } from '../components/ReorderList';
 import { SortMenu } from '../components/SortMenu';
+import { ThemeSwatches } from '../components/ThemeSwatches';
 import { Card, cardGrid, ErrorMessage, Loading, PageHeader, Screen } from '../components/ui';
 import { wishlistName } from '../format';
-import { useMyWishlist, useReadOnly, useRenameWishlist, useReorderItems, useSort } from '../hooks';
+import {
+  useMyWishlist,
+  useReadOnly,
+  useRenameWishlist,
+  useReorderItems,
+  useSetWishlistTheme,
+  useSort,
+  useWishlistTheme,
+} from '../hooks';
 import { type PickedFile, readCsvFile } from '../import/csvImport';
 import { sortItems } from '../sorting/sorts';
 
@@ -60,6 +69,43 @@ function RenameForm({ current, untitled, onDone }: { current: string | null; unt
   );
 }
 
+type ThemeFormProps = { preview: string | null; onPreview: (themeId: string | null) => void; onDone: () => void };
+
+/** Picks the wishlist theme gift-givers see. Each pick previews the theme on this screen until Save keeps it. */
+function ThemeForm({ preview, onPreview, onDone }: ThemeFormProps) {
+  const setTheme = useSetWishlistTheme();
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void setTheme.trigger(preview, { onSuccess: onDone });
+  }
+
+  return (
+    <form onSubmit={submit} className='mx-5 mb-4 flex flex-col gap-3'>
+      <fieldset className='m-0 flex flex-col gap-2 border-0 p-0'>
+        <legend className='mb-2 text-sm text-muted'>Wishlist theme</legend>
+        <ThemeSwatches name='wishlist-theme' selected={preview} onSelect={onPreview} none />
+      </fieldset>
+      <p className='m-0 text-sm text-muted'>
+        Gift-givers see your wishlist in this theme. None shows them their own.
+      </p>
+      {setTheme.error && <ErrorMessage error={setTheme.error} />}
+      <div className='flex gap-2'>
+        <button
+          type='submit'
+          disabled={setTheme.isMutating}
+          className='h-11 rounded-[10px] bg-primary px-4 font-medium text-on-primary disabled:opacity-50'
+        >
+          Save
+        </button>
+        <button type='button' onClick={onDone} className='h-11 rounded-[10px] bg-chip px-4 text-soft'>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
+
 export function MyList({ me }: { me: Me }) {
   const { data, error, isLoading, mutate } = useMyWishlist();
   const readOnly = !!useReadOnly();
@@ -73,6 +119,9 @@ export function MyList({ me }: { me: Me }) {
   const reorder = useReorderItems();
   const untitled = wishlistName(null, me.displayName);
   const stopRenaming = () => setRenaming(false);
+  // Set while the owner picks a wishlist theme: the pick to preview, null for None. Read-only mode drops the preview.
+  const [picking, setPicking] = useState<{ themeId: string | null }>();
+  useWishlistTheme(picking && !readOnly ? picking.themeId : data?.themeId);
 
   // Reordering always shows the owner's order, and leaves the view on it.
   function startReorder() {
@@ -111,6 +160,15 @@ export function MyList({ me }: { me: Me }) {
               </button>
               <button
                 type='button'
+                aria-label='Pick wishlist theme'
+                aria-expanded={!!picking}
+                onClick={() => setPicking(picking ? undefined : { themeId: data.themeId })}
+                className='flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-soft'
+              >
+                <FontAwesomeIcon icon={faPalette} aria-hidden='true' />
+              </button>
+              <button
+                type='button'
                 aria-label='Edit wishlist title'
                 onClick={() => setRenaming(true)}
                 className='flex size-11 shrink-0 items-center justify-center rounded-full bg-card text-soft'
@@ -119,6 +177,14 @@ export function MyList({ me }: { me: Me }) {
               </button>
             </>
           )}
+        />
+      )}
+
+      {picking && !readOnly && (
+        <ThemeForm
+          preview={picking.themeId}
+          onPreview={themeId => setPicking({ themeId })}
+          onDone={() => setPicking(undefined)}
         />
       )}
 
