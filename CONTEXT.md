@@ -49,8 +49,12 @@ One of a fixed set of hand-made color schemes, each with a light and a dark vers
 _Avoid_: skin, style, palette
 
 **Appearance**:
-A member's own choice of theme and of light, dark or following the phone. It applies on every screen they see, including other members' wishlists, in every circle.
+A member's own choice of theme and of light, dark or following the phone. It colors every screen they see in every circle, apart from another owner's wishlist theme, unless they always use their appearance.
 _Avoid_: settings, preferences, look
+
+**Wishlist theme**:
+An optional theme an owner picks for their own wishlist. Gift-givers see it inside that wishlist and as a touch of color on its Family card, in their own light or dark mode, unless they always use their appearance.
+_Avoid_: list theme, owner's theme
 
 **Item**:
 One thing on a wishlist: a name, a quantity or the open-ended flag, and optionally a link, price, notes, a "really want" flag and a "good for a group gift" flag. An item with a link may also show a thumbnail.
