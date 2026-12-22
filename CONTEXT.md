@@ -1,16 +1,28 @@
 # Wishlists
 
-A private wishlists app for one household. Each member keeps a list, and other members secretly mark items bought.
+A private wishlists app that hosts several circles. Each member keeps a wishlist in each of their circles, and the circle's other members secretly mark items bought.
 
 ## Language
 
-**Household**:
-The group of people who share the app. Never described by size, names or relationships.
-_Avoid_: family, the family
+**Circle**:
+An independent group of members who share wishlists only among themselves. The maintainer creates every circle; nobody signs up for one. Never described by size, names or relationships.
+_Avoid_: household, family, group, tenant
 
 **Member**:
-A person allowed to sign in.
+A person in a circle. A person may belong to several circles, and keeps the same display name and appearance in each. Signing in without a circle shows only a request to ask for an invite.
 _Avoid_: user, family member, any real name
+
+**Invite**:
+A one-use link a member makes to bring one person into their circle. Each invite has a 7-day limit and names nothing before sign-in. The maintainer can cancel any invite.
+_Avoid_: invitation code, referral, share link
+
+**Leave a circle**:
+A member's own choice to quit a circle. Their wishlist leaves the circle with them, their bought marks free those copies without telling the owner, and joining again restores their wishlist. Not the same as leaving a group gift.
+_Avoid_: quit, exit, leave (when ambiguous)
+
+**Remove**:
+The maintainer's choice to take someone out of a circle. It has the same outcome as leaving a circle, and the person gets no message. Only the maintainer removes anyone.
+_Avoid_: kick, ban, delete
 
 **Owner**:
 The member whose wishlist it is. An owner never sees what has been bought from their own list.
@@ -21,7 +33,7 @@ A member looking at someone else's wishlist, who can mark items bought.
 _Avoid_: buyer, shopper
 
 **Wishlist**:
-The one list of items a member keeps.
+The one list of items a member keeps in a circle. Only that circle's members see it.
 _Avoid_: list (when ambiguous), registry
 
 **Display name**:
@@ -37,7 +49,7 @@ One of a fixed set of hand-made color schemes, each with a light and a dark vers
 _Avoid_: skin, style, palette
 
 **Appearance**:
-A member's own choice of theme and of light, dark or following the phone. It applies on every screen they see, including other members' wishlists.
+A member's own choice of theme and of light, dark or following the phone. It applies on every screen they see, including other members' wishlists, in every circle.
 _Avoid_: settings, preferences, look
 
 **Item**:
@@ -129,18 +141,18 @@ The wishlists a phone last loaded, kept on that phone so members can read them w
 _Avoid_: cache, offline data, snapshot
 
 **Status page**:
-A page kept off the household's own hardware that shows whether Wishlists is up, and any announcement from the maintainer about an outage.
+A page kept off the maintainer's own hardware that shows whether Wishlists is up, and any announcement from the maintainer about an outage.
 _Avoid_: health page, uptime page
 
 **Maintainer**:
 The person who runs the app and the repo, named on GitHub only by their handle.
 
 **Feature**:
-One change the maintainer ships to the household, followed from a GitHub issue to the household's phones. Bug fixes count too.
+One change the maintainer ships to every circle, followed from a GitHub issue to members' phones. Bug fixes count too.
 _Avoid_: ticket, story
 
 **Rollout tracker**:
-A page kept off the household's own hardware that shows how far one feature has come, from idea to ready to use.
+A page kept off the maintainer's own hardware that shows how far one feature has come, from idea to ready to use.
 _Avoid_: roadmap, progress page, release notes
 
 ## Example dialogue
