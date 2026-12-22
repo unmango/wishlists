@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.19](https://github.com/unmango/wishlists/compare/v0.1.18...v0.1.19) (2026-12-22)
+
+
+### Features
+
+* owners pick a wishlist theme gift-givers see ([#659](https://github.com/unmango/wishlists/issues/659)) ([bbaa196](https://github.com/unmango/wishlists/commit/bbaa19678bb8c9df19c458fb07de0cd5c502213d))
+
+
+### Documentation
+
+* add Notification to CONTEXT.md ([#648](https://github.com/unmango/wishlists/issues/648)) ([d1b2024](https://github.com/unmango/wishlists/commit/d1b2024dbc424c3fb3252574340f21b4fd3a9243))
+* add Preset and Custom theme to CONTEXT.md ([#644](https://github.com/unmango/wishlists/issues/644)) ([0473aab](https://github.com/unmango/wishlists/commit/0473aabc148970a909b90a1e136478b7f04e2789))
+* extend the privacy rule and glossary to every circle ([#641](https://github.com/unmango/wishlists/issues/641)) ([c24be7c](https://github.com/unmango/wishlists/commit/c24be7c122b817ca0ebb1ca58587a10d9dad0cec)), closes [#599](https://github.com/unmango/wishlists/issues/599)
+
+
+### Dependencies
+
+* update all non-major dependencies to v1.5.0 ([#649](https://github.com/unmango/wishlists/issues/649)) ([652c19b](https://github.com/unmango/wishlists/commit/652c19b4a926b9ef2b4f75629822884cbeaecacf))
+
 ## [0.1.18](https://github.com/unmango/wishlists/compare/v0.1.17...v0.1.18) (2026-12-21)
 
 
