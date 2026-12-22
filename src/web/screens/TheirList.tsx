@@ -23,7 +23,8 @@ import { type Group, groupOf, type Sort, takenGroups } from '../sorting/sorts';
 
 const outline =
   'h-11 flex-1 rounded-[10px] border-[1.5px] border-primary bg-card text-[15px] font-medium text-primary disabled:opacity-50 md:flex-auto md:px-3 md:whitespace-nowrap';
-const chip = 'h-11 rounded-[10px] bg-chip px-3.5 text-sm text-soft disabled:opacity-50';
+// Wider screens shrink chips to match the buying note's, so a card's controls line up.
+const chip = 'h-11 rounded-[10px] bg-chip px-3.5 text-sm text-soft disabled:opacity-50 md:h-9 md:px-3 md:text-[13px]';
 
 /** My share in a group gift, edited in place. An empty box clears it. */
 function ShareEditor({ share, busy, save }: { share: string; busy: boolean; save: (share: number | null) => void }) {
@@ -304,7 +305,22 @@ function ItemRow({ item, wishlistId, ownerName, me, keep, edit }: RowProps) {
                 {writer ? 'Good for a group gift' : `${ownerName} welcomes a group gift for this`}
               </div>
             )}
-            {writer && <div className='text-[13px] text-muted'>Written in by {writer}</div>}
+            {writer && (
+              <div className='flex items-center gap-2 text-[13px] text-muted'>
+                Written in by {writer}
+                {writer === 'you' && !item.removedByOwner && !readOnly && (
+                  <button
+                    type='button'
+                    disabled={busy}
+                    onClick={() => edit(item)}
+                    className='-my-2 px-1 py-2 font-medium text-primary disabled:opacity-50'
+                  >
+                    <FontAwesomeIcon icon={faPen} className='mr-1' aria-hidden='true' />
+                    Edit
+                  </button>
+                )}
+              </div>
+            )}
           </div>
           <div className='text-[15px] font-bold'>{formatPrice(item.price)}</div>
         </div>
@@ -343,18 +359,6 @@ function ItemRow({ item, wishlistId, ownerName, me, keep, edit }: RowProps) {
           </div>
         )}
 
-        {writer === 'you' && !item.removedByOwner && !readOnly && (
-          <button
-            type='button'
-            disabled={busy}
-            onClick={() => edit(item)}
-            className={`${chip} self-start md:order-1`}
-          >
-            <FontAwesomeIcon icon={faPen} className='mr-1.5' aria-hidden='true' />
-            Edit write-in
-          </button>
-        )}
-
         {item.removedByOwner && item.copies.some(c => c.givers.some(g => g.id === me.id)) && (
           <p className='m-0 text-sm text-accent'>
             {writer ? `Removed by ${remover}, but you still have it` : `${ownerName} removed this from their list`}
@@ -374,13 +378,19 @@ function ItemRow({ item, wishlistId, ownerName, me, keep, edit }: RowProps) {
   );
 }
 
-type ItemsProps = Omit<RowProps, 'item' | 'keep'> & { items: GiftItem[]; sort: Sort };
+type ItemsProps = Omit<RowProps, 'item' | 'keep'> & {
+  items: GiftItem[];
+  sort: Sort;
+  /** Names the taken group and the empty message, so two lists on one screen read differently. */
+  takenLabel: string;
+  allTaken: string;
+};
 
 /**
  * Lists available items first, then taken items under a header that folds them, then the removed items. A
  * card I act on keeps its place, and stays visible in a folded group, until I leave the wishlist.
  */
-function Items({ items, sort, ...props }: ItemsProps) {
+function Items({ items, sort, takenLabel, allTaken, ...props }: ItemsProps) {
   const [kept, setKept] = useState<ReadonlyMap<string, Group>>(new Map());
   const { available, taken, removed, takenCount } = takenGroups(items, sort, kept);
   const [folded, setFolded] = useTakenFolded();
@@ -391,7 +401,7 @@ function Items({ items, sort, ...props }: ItemsProps) {
     <ul className={`${cardGrid} pt-1`}>
       {available.map(row)}
       {available.length === 0 && takenCount > 0 && folded && (
-        <li className='col-span-full mx-1 text-muted'>Everything’s been taken.</li>
+        <li className='col-span-full mx-1 text-muted'>{allTaken}</li>
       )}
       {takenCount > 0 && (
         <li className='col-span-full mt-2'>
@@ -403,7 +413,7 @@ function Items({ items, sort, ...props }: ItemsProps) {
               className='flex min-h-11 w-full items-center gap-2 px-1 text-[13px] font-bold tracking-wide text-muted uppercase'
             >
               <FontAwesomeIcon icon={folded ? faChevronRight : faChevronDown} aria-hidden='true' />
-              Already taken ({takenCount})
+              {takenLabel} ({takenCount})
             </button>
           </h2>
         </li>
@@ -457,12 +467,18 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
             key={data.id}
             items={data.items}
             sort={sort}
+            takenLabel='Already taken'
+            allTaken='Everything’s been taken.'
             {...{ wishlistId: data.id, ownerName, me, edit: setSheetItem }}
           />
-          <section className='mt-5 flex flex-col gap-1.5'>
-            <div className='mx-5 flex items-center justify-between gap-2'>
+          {/* A dashed, tinted panel sets the write-ins apart from the owner's own items. */}
+          <section className='mx-2 mt-6 mb-4 flex flex-col gap-1.5 rounded-2xl border-[1.5px] border-dashed border-field bg-chip/40 pt-4 pb-3'>
+            <div className='mx-3.5 flex items-center justify-between gap-2'>
               <div>
-                <h2 className='m-0 font-display text-lg font-extrabold'>Write-ins</h2>
+                <h2 className='m-0 flex items-center gap-2 font-display text-lg font-extrabold'>
+                  <FontAwesomeIcon icon={faPen} className='text-base text-primary' aria-hidden='true' />
+                  Write-ins
+                </h2>
                 <p className='m-0 text-[13px] text-muted'>
                   Other gift-givers added these. {ownerName} never sees them.
                 </p>
@@ -479,6 +495,8 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
               key={`${data.id}-write-ins`}
               items={data.writeIns}
               sort={sort}
+              takenLabel='Taken write-ins'
+              allTaken='Every write-in’s been taken.'
               {...{ wishlistId: data.id, ownerName, me, edit: setSheetItem }}
             />
           </section>
