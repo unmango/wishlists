@@ -33,8 +33,16 @@ An optional name an owner gives their wishlist. Without one, the wishlist goes b
 _Avoid_: list name, heading
 
 **Theme**:
-One of a fixed set of hand-made color schemes, each with a light and a dark version and its own "really want" color.
+A color scheme with a light and a dark version and its own "really want" color. It is either a preset or a custom theme.
 _Avoid_: skin, style, palette
+
+**Preset**:
+One of the fixed set of hand-made themes that every member can pick.
+_Avoid_: default theme, built-in
+
+**Custom theme**:
+A theme a member makes for their own appearance by picking a background, a main color and a "really want" color on top of a preset. Only its maker sees it.
+_Avoid_: custom palette, my colors
 
 **Appearance**:
 A member's own choice of theme and of light, dark or following the phone. It applies on every screen they see, including other members' wishlists.
