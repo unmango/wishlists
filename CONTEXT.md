@@ -108,6 +108,10 @@ _Avoid_: contribution, pledge, split, amount
 A short, optional note on a taken copy saying what the gift-giver is getting, such as which of several books. A group gift's copy carries one buying note that anyone in it may change. Taking the copy away clears its buying note. Visible to every member except the owner; the owner's own text on an item is its notes, not a buying note.
 _Avoid_: note, comment, gift note
 
+**Heads-up**:
+A notice on an item for the gift-givers it affects, shown when the owner changes something that matters to them: a new price on a group gift, or a lower quantity than the copies taken. Never shown to the owner.
+_Avoid_: alert, notification
+
 **Good for a group gift**:
 A flag the owner sets on an item they'd welcome group gifts for. Only a hint: a gift-giver may still mark a copy bought alone.
 _Avoid_: group item, expensive
