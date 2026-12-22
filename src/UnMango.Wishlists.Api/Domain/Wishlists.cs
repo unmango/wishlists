@@ -10,6 +10,10 @@ public sealed record WishlistRenamed(string Name);
 
 public sealed record WishlistTitleCleared;
 
+/// <summary>The owner picked a wishlist theme for gift-givers to see, or cleared it with null.</summary>
+/// <param name="ThemeId">Any well-formed id. The app shows each viewer's own appearance for an id it doesn't know.</param>
+public sealed record WishlistThemeChosen(string? ThemeId);
+
 /// <param name="Position">
 /// The item's place in the order, counting every stored item (removed ones too) from 0 at the top.
 /// Items that older releases stored have none, and applying them puts them at the bottom, so old wishlists keep oldest-first.
@@ -91,7 +95,8 @@ public sealed record WishlistView(
 	Guid OwnerId,
 	string? Title,
 	Guid PurchasesId,
-	IReadOnlyList<WishlistItem> Items)
+	IReadOnlyList<WishlistItem> Items,
+	string? ThemeId = null)
 {
 	// The view keeps removed items so a gift-giver who already bought one can still see it.
 	[JsonIgnore]
@@ -108,6 +113,8 @@ public sealed record WishlistView(
 	public WishlistView Apply(WishlistRenamed e) => this with { Title = e.Name };
 
 	public WishlistView Apply(WishlistTitleCleared _) => this with { Title = null };
+
+	public WishlistView Apply(WishlistThemeChosen e) => this with { ThemeId = e.ThemeId };
 
 	public WishlistView Apply(ItemAdded e) {
 		var item = WishlistItem.From(e);

@@ -1,11 +1,12 @@
-import { faCheck, faGift } from '@fortawesome/free-solid-svg-icons';
+import { faGift } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { type FormEvent, useId, useState } from 'react';
 import type { Me } from '../api';
-import { modes, themeFor, themes } from '../appearance/appearance';
+import { modes, themeFor } from '../appearance/appearance';
 import { displayNameLimit, memberUsingName, parseDisplayName } from '../displayName';
 import { useMembers, useReadOnly, useSetAppearance, useSetDisplayName, useSetSurpriseMe, useSignOut } from '../hooks';
 import { BottomSheet } from './BottomSheet';
+import { ThemeSwatches } from './ThemeSwatches';
 import { ErrorMessage } from './ui';
 
 type Props = { me: Me; open: boolean; onClose: () => void };
@@ -148,30 +149,11 @@ export function YouSheet({ me, open, onClose }: Props) {
 
       <fieldset disabled={readOnly} className='m-0 flex flex-col gap-2 border-0 p-0'>
         <legend className='mb-2 text-sm font-medium text-muted'>Theme</legend>
-        <div className='flex flex-wrap gap-3'>
-          {themes.map(x => (
-            <label key={x.id} className='flex cursor-pointer flex-col items-center gap-1 text-[13px] text-soft'>
-              <input
-                type='radio'
-                name='theme'
-                className='peer sr-only'
-                checked={theme.id === x.id}
-                onChange={() =>
-                  void setAppearance.trigger({ themeId: x.id, mode })}
-              />
-              <span
-                aria-hidden='true'
-                className='flex size-11 items-center justify-center rounded-full text-white ring-offset-2 ring-offset-card peer-checked:ring-2 peer-checked:ring-primary peer-focus-visible:outline-2 peer-focus-visible:outline-primary'
-                style={{
-                  background: `linear-gradient(135deg, ${x.light.colors.primary} 50%, ${x.light.colors.accent} 50%)`,
-                }}
-              >
-                {theme.id === x.id && <FontAwesomeIcon icon={faCheck} />}
-              </span>
-              {x.name}
-            </label>
-          ))}
-        </div>
+        <ThemeSwatches
+          name='theme'
+          selected={theme.id}
+          onSelect={id => void setAppearance.trigger({ themeId: id ?? theme.id, mode })}
+        />
       </fieldset>
 
       {setAppearance.error && <ErrorMessage error={setAppearance.error} />}

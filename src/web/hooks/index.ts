@@ -4,3 +4,4 @@ export * from './queries';
 export * from './useApi';
 export * from './useRemembered';
 export * from './useRoute';
+export * from './useWishlistTheme';

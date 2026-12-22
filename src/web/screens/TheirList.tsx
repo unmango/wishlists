@@ -17,7 +17,16 @@ import { SortMenu } from '../components/SortMenu';
 import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
 import { copyState, type GroupGiftState, groupGiftState } from '../copies';
 import { formatPrice, linkHost, wishlistName } from '../format';
-import { type GiftAction, href, useGiftAction, useReadOnly, useSort, useTakenFolded, useWishlist } from '../hooks';
+import {
+  type GiftAction,
+  href,
+  useGiftAction,
+  useReadOnly,
+  useSort,
+  useTakenFolded,
+  useWishlist,
+  useWishlistTheme,
+} from '../hooks';
 import { firstName, groupGiftLabel, shareSchema } from '../shares';
 import { type Group, groupOf, type Sort, takenGroups } from '../sorting/sorts';
 
@@ -416,6 +425,7 @@ function Items({ items, sort, ...props }: ItemsProps) {
 
 export function TheirList({ id, me }: { id: string; me: Me }) {
   const { data, error, isLoading, mutate } = useWishlist(id);
+  useWishlistTheme(data?.themeId);
   const ownerName = data?.ownerName.split(' ')[0] ?? '';
   const [sort, setSort] = useSort();
   const readOnly = useReadOnly();

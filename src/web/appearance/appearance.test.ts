@@ -46,6 +46,47 @@ describe('resolve', () => {
   });
 });
 
+describe('resolve with a wishlist theme', () => {
+  const forest = themes.find(x => x.id === 'forest')!;
+  const plum = themes.find(x => x.id === 'plum')!;
+
+  test.each(
+    [
+      ['phone', false, 'light'],
+      ['phone', true, 'dark'],
+      ['light', true, 'light'],
+      ['dark', false, 'dark'],
+    ] as const,
+  )('the owner’s theme shows in the viewer’s mode %s with the phone in dark=%p', (mode, phoneDark, scheme) => {
+    expect(resolve({ themeId: 'plum', mode }, phoneDark, 'forest')).toEqual({
+      theme: forest,
+      scheme,
+      version: forest[scheme],
+    });
+  });
+
+  test('the owner’s theme shows to a viewer without an appearance, following the phone', () => {
+    expect(resolve(null, true, 'forest')).toEqual({ theme: forest, scheme: 'dark', version: forest.dark });
+  });
+
+  test.each([null, undefined])('a wishlist theme of %p leaves the viewer’s appearance in place', wishlistThemeId => {
+    expect(resolve({ themeId: 'plum', mode: 'dark' }, false, wishlistThemeId)).toEqual({
+      theme: plum,
+      scheme: 'dark',
+      version: plum.dark,
+    });
+  });
+
+  test('an unknown wishlist theme id leaves the viewer’s appearance in place', () => {
+    expect(resolve({ themeId: 'plum', mode: 'light' }, true, 'neon')).toEqual({
+      theme: plum,
+      scheme: 'light',
+      version: plum.light,
+    });
+    expect(resolve(null, false, 'neon').theme).toBe(defaultTheme);
+  });
+});
+
 describe('themes', () => {
   test('the catalog lists the approved themes, the default first', () => {
     expect(themes.map(x => x.id)).toEqual(['indigo', 'forest', 'plum', 'ocean', 'sunset', 'slate']);

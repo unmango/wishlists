@@ -458,6 +458,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/wishlists/mine/theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChooseWishlistTheme"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OwnWishlist"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/wishlists/mine/items": {
         parameters: {
             query?: never;
@@ -1225,6 +1280,9 @@ export interface components {
         ChooseSurpriseMe: {
             on: boolean;
         };
+        ChooseWishlistTheme: {
+            themeId: null | string;
+        };
         GiftCopy: {
             /** Format: uuid */
             groupGiftId: null | string;
@@ -1258,6 +1316,7 @@ export interface components {
             ownerName: string;
             items: components["schemas"]["GiftItem"][];
             writeIns: components["schemas"]["GiftItem"][];
+            themeId: null | string;
         };
         Giver: {
             /** Format: uuid */
@@ -1325,6 +1384,7 @@ export interface components {
             /** Format: int32 */
             reallyWantCount: number | string;
             wishlistTitle: null | string;
+            wishlistThemeId: null | string;
         };
         MyPurchase: {
             /** Format: uuid */
@@ -1375,6 +1435,7 @@ export interface components {
             id: string;
             title: null | string;
             items: components["schemas"]["OwnItem"][];
+            themeId: null | string;
         };
         RenameWishlist: {
             name: null | string;

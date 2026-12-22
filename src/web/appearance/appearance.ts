@@ -321,11 +321,16 @@ export const modes = [
 export const themeFor = (id: string | undefined) => themes.find(x => x.id === id) ?? defaultTheme;
 
 /**
- * The theme and version to show for an appearance, given whether the phone is in dark mode. Without an appearance,
- * or with an unknown mode, the phone's setting picks light or dark.
+ * The theme and version a screen shows the viewer, given whether the phone is in dark mode and, on a wishlist screen,
+ * the owner's wishlist theme. A wishlist theme the catalog knows replaces the viewer's theme; light or dark always
+ * comes from the viewer. Without an appearance, or with an unknown mode, the phone's setting picks light or dark.
  */
-export function resolve(appearance: Appearance | null | undefined, phoneDark: boolean) {
-  const theme = themeFor(appearance?.themeId);
+export function resolve(
+  appearance: Appearance | null | undefined,
+  phoneDark: boolean,
+  wishlistThemeId?: string | null,
+) {
+  const theme = themes.find(x => x.id === wishlistThemeId) ?? themeFor(appearance?.themeId);
   const mode = appearance?.mode;
   const scheme: Scheme = mode === 'light' || mode === 'dark' ? mode : phoneDark ? 'dark' : 'light';
   return { theme, scheme, version: theme[scheme] };

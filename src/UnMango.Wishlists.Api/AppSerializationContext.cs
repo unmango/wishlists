@@ -13,6 +13,7 @@ namespace UnMango.Wishlists.Api;
 [JsonSerializable(typeof(ItemRequest))]
 [JsonSerializable(typeof(WriteInRequest))]
 [JsonSerializable(typeof(RenameWishlist))]
+[JsonSerializable(typeof(ChooseWishlistTheme))]
 [JsonSerializable(typeof(ImportRequest))]
 [JsonSerializable(typeof(ReorderRequest))]
 [JsonSerializable(typeof(StartGroupGift))]

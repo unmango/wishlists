@@ -228,6 +228,11 @@
           "type": "wishlist_renamed",
           "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistRenamed, UnMango.Wishlists.Api",
           "data": { "Name": "Bob's list of board games, puzzles, books and anything with dinosaurs" }
+        },
+        {
+          "type": "wishlist_theme_chosen",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistThemeChosen, UnMango.Wishlists.Api",
+          "data": { "ThemeId": "plum" }
         }
       ]
     },
@@ -254,6 +259,16 @@
           "type": "wishlist_title_cleared",
           "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistTitleCleared, UnMango.Wishlists.Api",
           "data": {}
+        },
+        {
+          "type": "wishlist_theme_chosen",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistThemeChosen, UnMango.Wishlists.Api",
+          "data": { "ThemeId": "forest" }
+        },
+        {
+          "type": "wishlist_theme_chosen",
+          "dotnetType": "UnMango.Wishlists.Api.Domain.WishlistThemeChosen, UnMango.Wishlists.Api",
+          "data": { "ThemeId": null }
         }
       ]
     },
