@@ -313,7 +313,7 @@ function ItemRow({ item, wishlistId, ownerName, me, keep, edit }: RowProps) {
                     type='button'
                     disabled={busy}
                     onClick={() => edit(item)}
-                    className='-my-2 px-1 py-2 font-medium text-primary disabled:opacity-50'
+                    className='-my-0.5 px-1 py-0.5 font-medium text-primary disabled:opacity-50'
                   >
                     <FontAwesomeIcon icon={faPen} className='mr-1' aria-hidden='true' />
                     Edit
@@ -472,7 +472,7 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
             {...{ wishlistId: data.id, ownerName, me, edit: setSheetItem }}
           />
           {/* A dashed, tinted panel sets the write-ins apart from the owner's own items. */}
-          <section className='mx-2 mt-6 mb-4 flex flex-col gap-1.5 rounded-2xl border-[1.5px] border-dashed border-field bg-chip/40 pt-4 pb-3'>
+          <section className='mx-2 mt-6 mb-4 flex flex-col gap-1.5 rounded-2xl border-[1.5px] border-dashed border-primary/50 bg-primary/15 pt-4 pb-3'>
             <div className='mx-3.5 flex items-center justify-between gap-2'>
               <div>
                 <h2 className='m-0 flex items-center gap-2 font-display text-lg font-extrabold'>
@@ -484,7 +484,11 @@ export function TheirList({ id, me }: { id: string; me: Me }) {
                 </p>
               </div>
               {!readOnly && (
-                <button type='button' onClick={() => setSheetItem(null)} className={`${chip} shrink-0`}>
+                <button
+                  type='button'
+                  onClick={() => setSheetItem(null)}
+                  className={`${chip.replace('bg-chip', 'bg-card')} shrink-0`}
+                >
                   <FontAwesomeIcon icon={faPlus} className='mr-1.5' aria-hidden='true' />
                   Write in an item
                 </button>
