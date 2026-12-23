@@ -1,6 +1,6 @@
 import type { MyPurchase } from '../api';
 import { BuyingNote } from '../components/BuyingNote';
-import { Card, ErrorMessage, Loading, PageHeader, Screen, Thumbnail } from '../components/ui';
+import { Card, ErrorMessage, Loading, notificationBorder, PageHeader, Screen, Thumbnail } from '../components/ui';
 import { formatPrice, linkHost, toNumber } from '../format';
 import { href, useGiftAction, useMyPurchases, useReadOnly } from '../hooks';
 import { firstName, plural } from '../shares';
@@ -36,8 +36,9 @@ function groupGiftWith(item: MyPurchase) {
 /** One copy I took, with its buying note under it. */
 function PurchaseRow({ item, ownerName }: { item: MyPurchase; ownerName: string }) {
   const action = useGiftAction(item.wishlistId, item.itemId);
+  const notified = item.ownerWantsFewer && !item.removedByOwner;
   return (
-    <li className='flex flex-col'>
+    <li className={`flex flex-col ${notified ? notificationBorder : ''}`}>
       <a
         href={href({ name: 'list', id: item.wishlistId })}
         className='flex min-h-14 items-center gap-2.5 px-4 py-3 text-ink'
