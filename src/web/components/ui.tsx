@@ -57,8 +57,8 @@ export function PageHeader(
   );
 }
 
-/** Draws the accent border on an item card or row that holds a notification for me. */
-export const notificationBorder = 'rounded-[10px] ring-2 ring-accent ring-inset';
+/** Draws the accent border on an item card or row that holds a notification for me. An outline paints over a card-top thumbnail, which an inset ring can't. */
+export const notificationBorder = 'rounded-[10px] outline-2 -outline-offset-2 outline-accent';
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`rounded-[10px] bg-card shadow-[0_1px_2px_rgba(0,0,0,0.06)] ${className}`}>{children}</div>;
