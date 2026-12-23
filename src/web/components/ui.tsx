@@ -1,6 +1,6 @@
 import { faBagShopping, faGift, faStar, faUsers } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useState } from 'react';
 import { isTrouble, troubleMessage } from '../api';
 import { href, type Route } from '../hooks';
 
@@ -60,8 +60,14 @@ export function PageHeader(
 /** Draws the accent border on an item card or row that holds a notification for me. An outline paints over a card-top thumbnail, which an inset ring can't. */
 export const notificationBorder = 'rounded-[10px] outline-2 -outline-offset-2 outline-accent';
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-[10px] bg-card shadow-[0_1px_2px_rgba(0,0,0,0.06)] ${className}`}>{children}</div>;
+export function Card(
+  { children, className = '', style }: { children: ReactNode; className?: string; style?: CSSProperties },
+) {
+  return (
+    <div className={`rounded-[10px] bg-card shadow-[0_1px_2px_rgba(0,0,0,0.06)] ${className}`} style={style}>
+      {children}
+    </div>
+  );
 }
 
 /**

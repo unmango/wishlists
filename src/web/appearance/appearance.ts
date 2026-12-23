@@ -320,6 +320,9 @@ export const modes = [
 /** The catalog theme with this id, or the default theme for an unknown or missing id. */
 export const themeFor = (id: string | undefined) => themes.find(x => x.id === id) ?? defaultTheme;
 
+/** The catalog theme for a wishlist theme id, or undefined for an unset or unknown id. */
+export const wishlistTheme = (id: string | null | undefined) => themes.find(x => x.id === id);
+
 /**
  * The theme and version a screen shows the viewer, given whether the phone is in dark mode and, on a wishlist screen,
  * the owner's wishlist theme. A wishlist theme the catalog knows replaces the viewer's theme; light or dark always
@@ -330,7 +333,7 @@ export function resolve(
   phoneDark: boolean,
   wishlistThemeId?: string | null,
 ) {
-  const theme = themes.find(x => x.id === wishlistThemeId) ?? themeFor(appearance?.themeId);
+  const theme = wishlistTheme(wishlistThemeId) ?? themeFor(appearance?.themeId);
   const mode = appearance?.mode;
   const scheme: Scheme = mode === 'light' || mode === 'dark' ? mode : phoneDark ? 'dark' : 'light';
   return { theme, scheme, version: theme[scheme] };
@@ -348,4 +351,32 @@ function luminance(hex: string): number {
 export function contrast(a: string, b: string): number {
   const [la, lb] = [luminance(a), luminance(b)];
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** Mixes `share` of `a` into `b` per sRGB channel, like CSS `color-mix(in srgb, a share, b)`. */
+function mix(a: string, b: string, share: number): string {
+  return '#' + [1, 3, 5].map(i => {
+    const [ca, cb] = [a, b].map(x => parseInt(x.slice(i, i + 2), 16));
+    return Math.round(ca! * share + cb! * (1 - share)).toString(16).padStart(2, '0');
+  }).join('');
+}
+
+/**
+ * The colors of a Family card's fade for a themed wishlist: the owner's primary, in the viewer's light or dark version,
+ * mixed 28% into the viewer's card at the left edge (`from`), down to the viewer's plain card (`to`).
+ */
+export function cardFade(viewer: Theme, scheme: Scheme, owner: Theme) {
+  const card = viewer[scheme].colors.card;
+  return { from: mix(owner[scheme].colors.primary, card, 0.28), to: card };
+}
+
+/**
+ * The CSS background of a Family card for a wishlist with this theme id, or undefined for a wishlist without a theme the
+ * catalog knows. `light-dark()` picks the fade for the color scheme the app applied to the page.
+ */
+export function cardFadeBackground(viewer: Theme, wishlistThemeId: string | null) {
+  const owner = wishlistTheme(wishlistThemeId);
+  if (!owner) return undefined;
+  const [light, dark] = [cardFade(viewer, 'light', owner), cardFade(viewer, 'dark', owner)];
+  return `linear-gradient(to right, light-dark(${light.from}, ${dark.from}), light-dark(${light.to}, ${dark.to}) 55%)`;
 }

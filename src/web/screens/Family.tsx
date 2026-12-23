@@ -2,6 +2,7 @@ import { faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { useState } from 'react';
 import type { Me, Member } from '../api';
+import { cardFadeBackground, themeFor } from '../appearance/appearance';
 import { Avatar, Card, ErrorMessage, Loading, Screen } from '../components/ui';
 import { YouSheet } from '../components/YouSheet';
 import { toNumber, wishlistName } from '../format';
@@ -19,6 +20,7 @@ export function Family({ me }: { me: Me }) {
   const { data, error, isLoading, mutate } = useMembers();
   const [youOpen, setYouOpen] = useState(false);
   const others = data?.filter(m => m.id !== me.id) ?? [];
+  const viewer = themeFor(me.appearance?.themeId);
 
   return (
     <Screen>
@@ -48,26 +50,30 @@ export function Family({ me }: { me: Me }) {
       )}
 
       <ul className='grid grid-cols-1 gap-2.5 px-4 md:grid-cols-[repeat(auto-fill,minmax(280px,1fr))] md:gap-3'>
-        {others.map(member => (
-          <li key={member.id}>
-            <Card className='h-full'>
-              <a
-                href={href({ name: 'list', id: member.wishlistId })}
-                className='flex h-full min-h-11 items-center gap-3.5 px-4 py-3.5 text-ink'
-              >
-                <Avatar id={member.id} name={member.displayName} url={member.avatarUrl} />
-                <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
-                  <div className='truncate text-[17px] font-medium'>
-                    {wishlistName(member.wishlistTitle, member.displayName)}
+        {others.map(member => {
+          const background = cardFadeBackground(viewer, member.wishlistThemeId);
+          return (
+            <li key={member.id}>
+              <Card className='h-full' style={{ background }}>
+                <a
+                  href={href({ name: 'list', id: member.wishlistId })}
+                  className='flex h-full min-h-11 items-center gap-3.5 px-4 py-3.5 text-ink'
+                >
+                  <Avatar id={member.id} name={member.displayName} url={member.avatarUrl} />
+                  <div className='flex min-w-0 flex-1 flex-col gap-0.5'>
+                    <div className='truncate text-[17px] font-medium'>
+                      {wishlistName(member.wishlistTitle, member.displayName)}
+                    </div>
+                    <div className='truncate text-sm text-soft'>{member.displayName}</div>
+                    {/* Muted text doesn’t reach 4.5:1 on the fade, so a faded card shows its summary in soft. */}
+                    <div className={`text-[13px] ${background ? 'text-soft' : 'text-muted'}`}>{summary(member)}</div>
                   </div>
-                  <div className='truncate text-sm text-soft'>{member.displayName}</div>
-                  <div className='text-[13px] text-muted'>{summary(member)}</div>
-                </div>
-                <FontAwesomeIcon icon={faChevronRight} className='text-faint' aria-hidden='true' />
-              </a>
-            </Card>
-          </li>
-        ))}
+                  <FontAwesomeIcon icon={faChevronRight} className='text-faint' aria-hidden='true' />
+                </a>
+              </Card>
+            </li>
+          );
+        })}
       </ul>
     </Screen>
   );
