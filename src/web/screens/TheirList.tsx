@@ -14,7 +14,7 @@ import { soloCopyNumber } from '../buyingNotes';
 import { BuyingNote } from '../components/BuyingNote';
 import { ItemSheet } from '../components/ItemSheet';
 import { SortMenu } from '../components/SortMenu';
-import { Card, cardGrid, ErrorMessage, Loading, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
+import { Card, cardGrid, ErrorMessage, Loading, notificationBorder, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
 import { copyState, type GroupGiftState, groupGiftState } from '../copies';
 import { formatPrice, linkHost, wishlistName } from '../format';
 import {
@@ -265,6 +265,7 @@ function ItemRow({ item, wishlistId, ownerName, me, keep, edit }: RowProps) {
   const busy = action.isMutating;
   const readOnly = useReadOnly();
   const { quantity, free, progress, wantsFewer } = copyState(item, me.id);
+  const notified = wantsFewer && !item.removedByOwner;
   // The saved copy holds no marks, so it can't tell which copies are free.
   const open = free && !item.removedByOwner && !readOnly;
   const host = linkHost(item.link);
@@ -274,7 +275,11 @@ function ItemRow({ item, wishlistId, ownerName, me, keep, edit }: RowProps) {
 
   return (
     <li>
-      <Card className={`flex h-full flex-col gap-2.5 px-4 py-3.5 ${item.removedByOwner ? 'opacity-70' : ''}`}>
+      <Card
+        className={`flex h-full flex-col gap-2.5 px-4 py-3.5 ${item.removedByOwner ? 'opacity-70' : ''} ${
+          notified ? notificationBorder : ''
+        }`}
+      >
         {/* Wider screens grow this block and put notes above the controls, which pins those to the bottom. */}
         <div className='flex items-start gap-2.5 md:-order-1 md:flex-1 md:flex-wrap md:content-start'>
           <Thumbnail src={item.thumbnail} cardTop />
@@ -369,7 +374,7 @@ function ItemRow({ item, wishlistId, ownerName, me, keep, edit }: RowProps) {
             {writer ? `Removed by ${remover}, but you still have it` : `${ownerName} removed this from their list`}
           </p>
         )}
-        {wantsFewer && !item.removedByOwner && (
+        {notified && (
           <p className='m-0 text-sm text-accent'>{ownerName} now wants fewer: {progress}</p>
         )}
 
