@@ -38,7 +38,7 @@ function PurchaseRow({ item, ownerName }: { item: MyPurchase; ownerName: string 
   const action = useGiftAction(item.wishlistId, item.itemId);
   const notified = item.ownerWantsFewer && !item.removedByOwner;
   return (
-    <li className={`flex flex-col ${notified ? `rounded-[10px] ${notificationBorder}` : ''}`}>
+    <li className={`flex flex-col ${notified ? notificationBorder : ''}`}>
       <a
         href={href({ name: 'list', id: item.wishlistId })}
         className='flex min-h-14 items-center gap-2.5 px-4 py-3 text-ink'
