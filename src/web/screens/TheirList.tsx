@@ -14,7 +14,16 @@ import { soloCopyNumber } from '../buyingNotes';
 import { BuyingNote } from '../components/BuyingNote';
 import { ItemSheet } from '../components/ItemSheet';
 import { SortMenu } from '../components/SortMenu';
-import { Card, cardGrid, ErrorMessage, Loading, notificationBorder, ReallyWantStar, Screen, Thumbnail } from '../components/ui';
+import {
+  Card,
+  cardGrid,
+  ErrorMessage,
+  Loading,
+  notificationBorder,
+  ReallyWantStar,
+  Screen,
+  Thumbnail,
+} from '../components/ui';
 import { copyState, type GroupGiftState, groupGiftState } from '../copies';
 import { formatPrice, linkHost, wishlistName } from '../format';
 import {
@@ -374,9 +383,7 @@ function ItemRow({ item, wishlistId, ownerName, me, keep, edit }: RowProps) {
             {writer ? `Removed by ${remover}, but you still have it` : `${ownerName} removed this from their list`}
           </p>
         )}
-        {notified && (
-          <p className='m-0 text-sm text-accent'>{ownerName} now wants fewer: {progress}</p>
-        )}
+        {notified && <p className='m-0 text-sm text-accent'>{ownerName} now wants fewer: {progress}</p>}
 
         {action.error && (
           <p role='alert' className='m-0 text-sm text-danger'>
