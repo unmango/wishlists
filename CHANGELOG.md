@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.20](https://github.com/unmango/wishlists/compare/v0.1.19...v0.1.20) (2026-12-23)
+
+
+### Features
+
+* Family cards fade in the owner's wishlist theme ([#666](https://github.com/unmango/wishlists/issues/666)) ([82908cb](https://github.com/unmango/wishlists/commit/82908cb389b30afd9897d7e2e68460af4a00a086)), closes [#646](https://github.com/unmango/wishlists/issues/646)
+* **web:** give "now wants fewer" the notification border ([#665](https://github.com/unmango/wishlists/issues/665)) ([89de2b1](https://github.com/unmango/wishlists/commit/89de2b14c6b5a33be763824824be20d0b322a93d))
+
+
+### Bug Fixes
+
+* **web:** set write-ins apart and tidy desktop card controls ([#643](https://github.com/unmango/wishlists/issues/643)) ([f51cd88](https://github.com/unmango/wishlists/commit/f51cd88601ae70dce186aaf518306da5427afc52))
+
 ## [0.1.19](https://github.com/unmango/wishlists/compare/v0.1.18...v0.1.19) (2026-12-22)
 
 
