@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { contrast, defaultTheme, resolve, themes } from './appearance';
+import { cardFade, cardFadeBackground, contrast, defaultTheme, resolve, themes } from './appearance';
 
 describe('resolve', () => {
   const indigo = defaultTheme;
@@ -125,3 +125,35 @@ describe.each(themes.flatMap(t => (['light', 'dark'] as const).map(s => [t.id, s
     });
   },
 );
+
+describe('cardFade', () => {
+  const [indigo, forest] = [defaultTheme, themes.find(x => x.id === 'forest')!];
+
+  test('mixes 28% of the owner’s primary into the viewer’s card and ends the fade at the plain card', () => {
+    expect(cardFade(indigo, 'light', forest)).toEqual({ from: '#c0d1c7', to: '#ffffff' });
+  });
+
+  test('takes the owner’s primary in the viewer’s light or dark version', () => {
+    expect(cardFade(indigo, 'dark', forest)).toEqual({ from: '#395150', to: '#1e2033' });
+  });
+
+  test('a card background fades from each version’s mix to the plain card at 55% of its width', () => {
+    expect(cardFadeBackground(indigo, 'forest')).toBe(
+      'linear-gradient(to right, light-dark(#c0d1c7, #395150), light-dark(#ffffff, #1e2033) 55%)',
+    );
+  });
+
+  test.each([null, 'neon'])('a wishlist theme of %p leaves the plain card', id => {
+    expect(cardFadeBackground(indigo, id)).toBeUndefined();
+  });
+
+  describe.each(
+    themes.flatMap(viewer =>
+      themes.flatMap(owner => (['light', 'dark'] as const).map(s => [viewer.id, owner.id, s, viewer, owner] as const))
+    ),
+  )('%s viewer, %s owner, %s', (_, __, scheme, viewer, owner) => {
+    test.each(['ink', 'soft'] as const)('%s text reaches 4.5:1 on the strongest end of the fade', key => {
+      expect(contrast(viewer[scheme].colors[key], cardFade(viewer, scheme, owner).from)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+});

@@ -1,6 +1,6 @@
 import { faBagShopping, faGift, faStar, faUsers } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useState } from 'react';
 import { isTrouble, troubleMessage } from '../api';
 import { href, type Route } from '../hooks';
 
@@ -57,8 +57,14 @@ export function PageHeader(
   );
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-[10px] bg-card shadow-[0_1px_2px_rgba(0,0,0,0.06)] ${className}`}>{children}</div>;
+export function Card(
+  { children, className = '', style }: { children: ReactNode; className?: string; style?: CSSProperties },
+) {
+  return (
+    <div className={`rounded-[10px] bg-card shadow-[0_1px_2px_rgba(0,0,0,0.06)] ${className}`} style={style}>
+      {children}
+    </div>
+  );
 }
 
 /**
