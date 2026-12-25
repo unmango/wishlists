@@ -112,6 +112,10 @@ _Avoid_: free, open, unclaimed
 A time a whole circle gives gifts, such as Christmas. Only the maintainer ends an occasion. Ending it moves every item with a taken copy off its wishlist into that occasion's history, shows each owner what they got and from whom, and leaves untaken items and untaken write-ins in place.
 _Avoid_: event, season, round
 
+**History**:
+A member's record of past occasions: as an owner, what they got and from whom; as a gift-giver, what they gave. Other gift-givers never see it. Each member may hide occasions older than a number of days from their own history, and a longer setting brings them back.
+_Avoid_: archive, log, past purchases
+
 **Mark bought**:
 What a gift-giver does to one copy of an item so other gift-givers know it's taken. A gift-giver may mark more than one copy. Visible to every member except the owner.
 _Avoid_: claim, reserve
