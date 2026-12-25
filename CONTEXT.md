@@ -108,6 +108,10 @@ _Avoid_: instance, unit
 An item with at least one copy not taken, so a partly taken item is available and an open-ended item always is.
 _Avoid_: free, open, unclaimed
 
+**Occasion**:
+A time a whole circle gives gifts, such as Christmas. Only the maintainer ends an occasion. Ending it moves every item with a taken copy off its wishlist into that occasion's history, shows each owner what they got and from whom, and leaves untaken items and untaken write-ins in place.
+_Avoid_: event, season, round
+
 **Mark bought**:
 What a gift-giver does to one copy of an item so other gift-givers know it's taken. A gift-giver may mark more than one copy. Visible to every member except the owner.
 _Avoid_: claim, reserve
