@@ -25,7 +25,7 @@ The maintainer's choice to take someone out of a circle. It has the same outcome
 _Avoid_: kick, ban, delete
 
 **Owner**:
-The member whose wishlist it is. An owner never sees what has been bought from their own list.
+The member whose wishlist it is. An owner never sees what has been bought from their own list until an occasion ends, and then only in their history.
 _Avoid_: recipient
 
 **Gift-giver**:
@@ -107,6 +107,14 @@ _Avoid_: instance, unit
 **Available**:
 An item with at least one copy not taken, so a partly taken item is available and an open-ended item always is.
 _Avoid_: free, open, unclaimed
+
+**Occasion**:
+A time a whole circle gives gifts, such as Christmas. Only the maintainer ends an occasion. Ending it moves every item with a taken copy off its wishlist into that occasion's history, shows each owner what they got and from whom, and leaves untaken items and untaken write-ins in place.
+_Avoid_: event, season, round
+
+**History**:
+A member's record of past occasions: as an owner, what they got and from whom; as a gift-giver, what they gave. Other gift-givers never see it. Each member may hide occasions older than a number of days from their own history, and a longer setting brings them back.
+_Avoid_: archive, log, past purchases
 
 **Mark bought**:
 What a gift-giver does to one copy of an item so other gift-givers know it's taken. A gift-giver may mark more than one copy. Visible to every member except the owner.
