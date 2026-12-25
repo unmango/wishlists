@@ -25,7 +25,7 @@ The maintainer's choice to take someone out of a circle. It has the same outcome
 _Avoid_: kick, ban, delete
 
 **Owner**:
-The member whose wishlist it is. An owner never sees what has been bought from their own list.
+The member whose wishlist it is. An owner never sees what has been bought from their own list until an occasion ends, and then only in their history.
 _Avoid_: recipient
 
 **Gift-giver**:
