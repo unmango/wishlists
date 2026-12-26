@@ -85,8 +85,8 @@ How one member chooses to show a wishlist while looking at it, such as "really w
 _Avoid_: order (for a viewer's choice), filter
 
 **Thumbnail**:
-A small picture on an item, found automatically from the item's link. Never chosen or uploaded by the owner. Changing or clearing the link removes the thumbnail.
-_Avoid_: picture, photo, preview image, og image
+A small picture on an item. It comes from one of two places: a photo uploaded by whoever added the item, or a picture found automatically from the item's link. An uploaded photo always wins and stays when the link changes. Changing or clearing the link removes only a thumbnail found from the link. Removing an uploaded photo brings back the one found from the link, if there is one.
+_Avoid_: picture, preview image, og image
 
 **Import**:
 Adding many items to your own wishlist at once from a file. An import only adds items: it never edits or removes ones already there, and skips items already on the wishlist.
