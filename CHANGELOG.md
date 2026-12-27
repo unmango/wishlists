@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.21](https://github.com/unmango/wishlists/compare/v0.1.20...v0.1.21) (2026-12-27)
+
+
+### Features
+
+* show when each item was added ([#674](https://github.com/unmango/wishlists/issues/674)) ([4206651](https://github.com/unmango/wishlists/commit/420665181c3662d0d0582637be74d34cfc90b309))
+
+
+### Documentation
+
+* add Occasion and History to CONTEXT.md ([#670](https://github.com/unmango/wishlists/issues/670)) ([e7ffe98](https://github.com/unmango/wishlists/commit/e7ffe98a842a7c4c02d34858338290d79830dfaf))
+
+
+### Dependencies
+
+* update all non-major dependencies ([#668](https://github.com/unmango/wishlists/issues/668)) ([617806b](https://github.com/unmango/wishlists/commit/617806bf8ff4c705ff59c9a84ddb8f6a6df3a28d))
+
 ## [0.1.20](https://github.com/unmango/wishlists/compare/v0.1.19...v0.1.20) (2026-12-23)
 
 
