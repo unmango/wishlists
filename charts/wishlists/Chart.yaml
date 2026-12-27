@@ -2,8 +2,8 @@ apiVersion: v2
 name: wishlists
 description: Wishlists and stuff
 type: application
-version: 0.1.20
-appVersion: 0.1.20
+version: 0.1.21
+appVersion: 0.1.21
 maintainers:
   - name: UnstoppableMango
     email: erik.rasmussen@unmango.dev
