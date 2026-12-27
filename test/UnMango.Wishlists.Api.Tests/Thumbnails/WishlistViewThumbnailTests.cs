@@ -1,3 +1,4 @@
+using JasperFx.Events;
 using UnMango.Wishlists.Api.Domain;
 
 namespace UnMango.Wishlists.Api.Tests.Thumbnails;
@@ -10,7 +11,7 @@ public sealed class WishlistViewThumbnailTests
 
 	private static WishlistView WithItem(string? link = Link) =>
 		WishlistView.Create(new WishlistCreated(Guid.NewGuid(), Guid.NewGuid(), "Ada's wishlist", Guid.NewGuid()))
-			.Apply(new ItemAdded(ItemId, "Socks", link, 10m, null, false));
+			.Apply(new Event<ItemAdded>(new(ItemId, "Socks", link, 10m, null, false)));
 
 	private static WishlistItem Item(WishlistView view) => Assert.Single(view.Items);
 

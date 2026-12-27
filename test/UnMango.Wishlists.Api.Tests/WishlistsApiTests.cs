@@ -85,6 +85,22 @@ public sealed class WishlistsApiTests(AppFixture app)
 	}
 
 	[Fact]
+	public async Task Owner_and_gift_givers_see_when_an_item_was_added() {
+		var (_, ada) = await app.JoinAsync("Ada");
+		var (_, bob) = await app.JoinAsync("Bob");
+		var wishlistId = (await ada.GetFromJsonAsync<Me>("/api/me", Ct))!.WishlistId;
+		var before = DateTimeOffset.UtcNow.AddMinutes(-1);
+
+		await ada.PostAsJsonAsync("/api/wishlists/mine/items", Item(), Ct);
+
+		var mine = await ada.GetFromJsonAsync<OwnWishlist>("/api/wishlists/mine", Ct);
+		var theirs = await bob.GetFromJsonAsync<GiftWishlist>($"/api/wishlists/{wishlistId}", Ct);
+		var added = Assert.Single(mine!.Items).AddedAt;
+		Assert.InRange(added, before, DateTimeOffset.UtcNow.AddMinutes(1));
+		Assert.Equal(added, Assert.Single(theirs!.Items).AddedAt);
+	}
+
+	[Fact]
 	public async Task Members_include_item_counts() {
 		var (adaId, ada) = await app.JoinAsync("Ada");
 		await ada.PostAsJsonAsync("/api/wishlists/mine/items", Item(), Ct);

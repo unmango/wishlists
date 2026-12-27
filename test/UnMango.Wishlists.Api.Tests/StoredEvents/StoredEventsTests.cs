@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using JasperFx.Events;
 using Marten;
 using Marten.Events;
 using Npgsql;
@@ -92,7 +93,7 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 			new(Socks, "Socks", "https://shop.example.com/socks", 12.50m, "Wool, size L", true, ThumbnailUrl: "https://cdn.example.com/socks.png"),
 			new(Scarf, "Scarf", null, null, null, false, Quantity: 2),
 			new(Hat, "Wool hat", "https://shop.example.com/hat", 20m, "Grey", true, Removed: true),
-		], wishlist.Items);
+		], wishlist.Items.Select(x => x with { AddedAt = default }));
 
 		Assert.NotNull(purchases);
 		Assert.Equal(AdaWishlist, purchases.WishlistId);
@@ -104,11 +105,13 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 		var groupGift = purchases.GroupGift(GroupGift)!;
 		Assert.Equal((25.50m, null), (groupGift.ShareOf(Bob), groupGift.ShareOf(Cy)));
 		Assert.Equal(["Grey pair", "The space one", null], purchases.Copies.Select(x => x.BuyingNote));
+		// Every item takes its added time from its stored event, even items stored before the field.
+		Assert.All([..wishlist.Items, ..purchases.WriteIns.Select(x => x.Item)], x => Assert.NotEqual(default, x.AddedAt));
 		Assert.Equal<WriteIn>([
 			new(Cy, new(Kite, "Red kite", "https://shop.example.com/kite", 15.50m, "Any size", false, Removed: true, Quantity: 2)),
 			new(Bob, new(Puzzle, "Puzzle", "https://shop.example.com/puzzle", 30m, "1000 pieces", false,
 				ThumbnailUrl: "https://cdn.example.com/puzzle.png", GoodForGroupGift: true, OpenEnded: true)),
-		], purchases.WriteIns);
+		], purchases.WriteIns.Select(x => x with { Item = x.Item with { AddedAt = default } }));
 	}
 
 	public static TheoryData<string> EventTypes() => new(AppliedEventTypes().Select(x => x.Name));
@@ -136,6 +139,8 @@ public sealed class StoredEventsTests(AppFixture app) : IAsyncLifetime
 		.SelectMany(x => x.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance))
 		.Where(x => x.Name is "Create" or "Apply" && x.GetParameters().Length == 1)
 		.Select(x => x.GetParameters()[0].ParameterType)
+		// Apply(IEvent<T>) reads the stored metadata too; the event is T.
+		.Select(x => x.IsGenericType && x.GetGenericTypeDefinition() == typeof(IEvent<>) ? x.GetGenericArguments()[0] : x)
 		.Distinct()
 		.OrderBy(x => x.Name);
 

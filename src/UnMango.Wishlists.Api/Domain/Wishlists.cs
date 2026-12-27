@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using JasperFx.Events;
 
 namespace UnMango.Wishlists.Api.Domain;
 
@@ -67,7 +68,11 @@ public sealed record WishlistItem(
 	bool GoodForGroupGift = false,
 	bool OpenEnded = false)
 {
-	public static WishlistItem From(ItemAdded e) => new(e.ItemId, e.Name, e.Link, e.Price, e.Notes, e.ReallyWant) {
+	/// <summary>When the item was added: the timestamp Marten stored with its event, so items from before this field have one too.</summary>
+	public DateTimeOffset AddedAt { get; init; }
+
+	public static WishlistItem From(ItemAdded e, DateTimeOffset addedAt) => new(e.ItemId, e.Name, e.Link, e.Price, e.Notes, e.ReallyWant) {
+		AddedAt = addedAt,
 		Quantity = e.Quantity,
 		GoodForGroupGift = e.GoodForGroupGift,
 		OpenEnded = e.OpenEnded,
@@ -116,9 +121,9 @@ public sealed record WishlistView(
 
 	public WishlistView Apply(WishlistThemeChosen e) => this with { ThemeId = e.ThemeId };
 
-	public WishlistView Apply(ItemAdded e) {
-		var item = WishlistItem.From(e);
-		var index = Math.Clamp(e.Position ?? Items.Count, 0, Items.Count);
+	public WishlistView Apply(IEvent<ItemAdded> e) {
+		var item = WishlistItem.From(e.Data, e.Timestamp);
+		var index = Math.Clamp(e.Data.Position ?? Items.Count, 0, Items.Count);
 		return this with { Items = [..Items.Take(index), item, ..Items.Skip(index)] };
 	}
 

@@ -25,7 +25,7 @@ import {
   Thumbnail,
 } from '../components/ui';
 import { copyState, type GroupGiftState, groupGiftState } from '../copies';
-import { formatPrice, linkHost, wishlistName } from '../format';
+import { formatAdded, formatPrice, linkHost, wishlistName } from '../format';
 import {
   type GiftAction,
   href,
@@ -279,6 +279,7 @@ function ItemRow({ item, wishlistId, ownerName, me, keep, edit }: RowProps) {
   // The saved copy holds no marks, so it can't tell which copies are free.
   const open = free && !item.removedByOwner && !readOnly;
   const host = linkHost(item.link);
+  const added = formatAdded(item.addedAt);
   const writer = writerName(item, me);
   // A write-in's writer removes it, not the owner.
   const remover = writer ?? ownerName;
@@ -314,6 +315,7 @@ function ItemRow({ item, wishlistId, ownerName, me, keep, edit }: RowProps) {
                 </a>
               )
               : <div className='text-[13px] text-muted'>No link</div>}
+            {added && <div className='text-[13px] text-muted'>{added}</div>}
             {item.notes && <p className='m-0 text-[13px] whitespace-pre-line text-soft'>{item.notes}</p>}
             {item.openEnded && !item.removedByOwner
               ? (
