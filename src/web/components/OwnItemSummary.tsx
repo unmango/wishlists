@@ -3,7 +3,8 @@ import { formatAdded, formatPrice, linkHost, toNumber } from '../format';
 import { ReallyWantStar, Thumbnail } from './ui';
 
 function itemMeta(item: OwnItem): string {
-  const parts = [linkHost(item.link) ?? 'No link', formatAdded(item.addedAt)];
+  const added = formatAdded(item.addedAt);
+  const parts = [linkHost(item.link) ?? 'No link', ...(added ? [added] : [])];
   if (item.openEnded) parts.unshift('As many as people give');
   else if ((toNumber(item.quantity) ?? 1) > 1) parts.unshift(`${item.quantity} wanted`);
   if (item.goodForGroupGift) parts.push('Good for a group gift');

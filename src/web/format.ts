@@ -16,9 +16,13 @@ export function formatPrice(value: number | string | null | undefined): string {
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 const dayInYear = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-/** When an item was added, in the viewer's time zone: "Added Dec 3", with the year when it isn't this year. */
-export function formatAdded(addedAt: string, now = new Date()): string {
-  const date = new Date(addedAt);
+/**
+ * When an item was added, in the viewer's time zone: "Added Dec 3", with the year when it isn't this year.
+ * Copies saved for offline use before items had added dates hold none, so this gives nothing for them.
+ */
+export function formatAdded(addedAt: string | null | undefined, now = new Date()): string | undefined {
+  const date = new Date(addedAt ?? NaN);
+  if (Number.isNaN(date.getTime())) return undefined;
   return `Added ${(date.getFullYear() === now.getFullYear() ? day : dayInYear).format(date)}`;
 }
 

@@ -21,4 +21,8 @@ describe('formatAdded', () => {
   test('shows the year for an earlier year', () => {
     expect(formatAdded(new Date(2025, 10, 28, 12).toISOString(), now)).toBe('Added Nov 28, 2025');
   });
+
+  test('gives nothing for a saved copy from before added dates', () => {
+    expect(formatAdded(undefined, now)).toBeUndefined();
+  });
 });
