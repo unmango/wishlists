@@ -1305,6 +1305,8 @@ export interface components {
             goodForGroupGift: boolean;
             copies: components["schemas"]["GiftCopy"][];
             openEnded: boolean;
+            /** Format: date-time */
+            addedAt: string;
             writer?: null | components["schemas"]["Giver"];
         };
         GiftWishlist: {
@@ -1429,6 +1431,8 @@ export interface components {
             quantity: number | string;
             goodForGroupGift: boolean;
             openEnded: boolean;
+            /** Format: date-time */
+            addedAt: string;
         };
         OwnWishlist: {
             /** Format: uuid */

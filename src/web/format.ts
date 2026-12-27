@@ -13,6 +13,15 @@ export function formatPrice(value: number | string | null | undefined): string {
   return money.format(n).replace(/\.00$/, '');
 }
 
+const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+const dayInYear = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+/** When an item was added, in the viewer's time zone: "Added Dec 3", with the year when it isn't this year. */
+export function formatAdded(addedAt: string, now = new Date()): string {
+  const date = new Date(addedAt);
+  return `Added ${(date.getFullYear() === now.getFullYear() ? day : dayInYear).format(date)}`;
+}
+
 /** The site's host name, for showing under an item ("rei.com"). */
 export function linkHost(link: string | null | undefined): string | undefined {
   if (!link) return undefined;

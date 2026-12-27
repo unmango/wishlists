@@ -1,9 +1,9 @@
 import type { OwnItem } from '../api';
-import { formatPrice, linkHost, toNumber } from '../format';
+import { formatAdded, formatPrice, linkHost, toNumber } from '../format';
 import { ReallyWantStar, Thumbnail } from './ui';
 
 function itemMeta(item: OwnItem): string {
-  const parts = [linkHost(item.link) ?? 'No link'];
+  const parts = [linkHost(item.link) ?? 'No link', formatAdded(item.addedAt)];
   if (item.openEnded) parts.unshift('As many as people give');
   else if ((toNumber(item.quantity) ?? 1) > 1) parts.unshift(`${item.quantity} wanted`);
   if (item.goodForGroupGift) parts.push('Good for a group gift');
@@ -12,7 +12,7 @@ function itemMeta(item: OwnItem): string {
 }
 
 /**
- * One of my items in a row: thumbnail, name, link host or first line of notes, and price.
+ * One of my items in a row: thumbnail, name, link host, added date, first line of notes, and price.
  * With cardTop, wider screens put the thumbnail across the top of a card, as Thumbnail describes.
  */
 export function OwnItemSummary({ item, cardTop }: { item: OwnItem; cardTop?: boolean }) {

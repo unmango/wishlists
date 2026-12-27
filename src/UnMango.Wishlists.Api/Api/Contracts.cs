@@ -112,7 +112,8 @@ public sealed record OwnItem(
 	string? Thumbnail,
 	int Quantity,
 	bool GoodForGroupGift,
-	bool OpenEnded);
+	bool OpenEnded,
+	DateTimeOffset AddedAt);
 
 /// <summary>A wishlist as its owner sees it. Deliberately has no bought fields.</summary>
 public sealed record OwnWishlist(Guid Id, string? Title, IReadOnlyList<OwnItem> Items, string? ThemeId);
@@ -133,6 +134,7 @@ public sealed record GiftItem(
 	bool GoodForGroupGift,
 	IReadOnlyList<GiftCopy> Copies,
 	bool OpenEnded,
+	DateTimeOffset AddedAt,
 	Giver? Writer = null);
 
 /// <summary>A taken copy: one gift-giver's, or a group gift's when it has a <paramref name="GroupGiftId" />.</summary>

@@ -12,6 +12,7 @@ function item(id: string, overrides: Partial<GiftItem> = {}): GiftItem {
     reallyWant: false,
     removedByOwner: false,
     thumbnail: null,
+    addedAt: '2026-12-01T12:00:00Z',
     quantity: 1,
     goodForGroupGift: true,
     copies: [],

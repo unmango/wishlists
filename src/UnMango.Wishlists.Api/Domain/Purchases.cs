@@ -1,3 +1,5 @@
+using JasperFx.Events;
+
 namespace UnMango.Wishlists.Api.Domain;
 
 // Bought marks have their own stream so reading a wishlist for its owner never loads them.
@@ -44,8 +46,8 @@ public sealed record WriteInAdded(
 	bool GoodForGroupGift,
 	bool OpenEnded)
 {
-	public WishlistItem ToItem() =>
-		WishlistItem.From(new ItemAdded(ItemId, Name, Link, Price, Notes, false, null, Quantity, GoodForGroupGift, OpenEnded));
+	public WishlistItem ToItem(DateTimeOffset addedAt) =>
+		WishlistItem.From(new ItemAdded(ItemId, Name, Link, Price, Notes, false, null, Quantity, GoodForGroupGift, OpenEnded), addedAt);
 }
 
 /// <summary>The writer changed their write-in.</summary>
@@ -174,7 +176,8 @@ public sealed record PurchasesView(Guid Id, Guid WishlistId, IReadOnlyList<Taken
 	public PurchasesView Apply(BuyingNoteSet e) =>
 		CopyForNote(e.ItemId, e.MemberId, e.GroupGiftId, e.Copy) is { } copy ? Replace(copy, copy with { BuyingNote = e.Note }) : this;
 
-	public PurchasesView Apply(WriteInAdded e) => this with { WriteIns = [new(e.WriterId, e.ToItem()), ..WriteIns] };
+	public PurchasesView Apply(IEvent<WriteInAdded> e) =>
+		this with { WriteIns = [new(e.Data.WriterId, e.Data.ToItem(e.Timestamp)), ..WriteIns] };
 
 	public PurchasesView Apply(WriteInEdited e) => MapWriteIn(e.ItemId, x => x.Apply(e.ToItemEdited()));
 

@@ -265,8 +265,8 @@ internal static partial class WishlistsApi
 				stream.AppendOne(added);
 				await session.SaveChangesAsync(cancellationToken);
 
-				// No thumbnail yet: a background job looks for it.
-				var item = ToOwn(WishlistItem.From(added));
+				// No thumbnail yet: a background job looks for it. The database stamps the event, so this added time is close but not exact.
+				var item = ToOwn(WishlistItem.From(added, DateTimeOffset.UtcNow));
 				return TypedResults.Created($"/api/wishlists/mine/items/{item.Id}", item);
 			});
 
@@ -301,8 +301,9 @@ internal static partial class WishlistsApi
 				await session.SaveChangesAsync(cancellationToken);
 
 				// No thumbnails yet: a background job looks for them, as for items added by hand.
+				var now = DateTimeOffset.UtcNow;
 				IReadOnlyList<OwnItem> items = added
-					.Select(x => ToOwn(WishlistItem.From(x)))
+					.Select(x => ToOwn(WishlistItem.From(x, now)))
 					.ToList();
 				return TypedResults.Ok(new ImportResult(items, req.Items.Count - items.Count));
 			});
@@ -417,6 +418,7 @@ internal static partial class WishlistsApi
 							.Select(c => new GiftCopy(c.GroupGiftId, c.MemberIds.Select(m => ToGiver(c, m)).ToList(), c.BuyingNote))
 							.ToList(),
 						x.Item.OpenEnded,
+						x.Item.AddedAt,
 						x.Writer is { } writer ? ToWriter(writer) : null))
 					.ToList();
 
@@ -771,7 +773,7 @@ internal static partial class WishlistsApi
 		wishlist.ThemeId);
 
 	private static OwnItem ToOwn(WishlistItem x) =>
-		new(x.Id, x.Name, x.Link, x.Price, x.Notes, x.ReallyWant, ThumbnailPath.For(x), x.Quantity, x.GoodForGroupGift, x.OpenEnded);
+		new(x.Id, x.Name, x.Link, x.Price, x.Notes, x.ReallyWant, ThumbnailPath.For(x), x.Quantity, x.GoodForGroupGift, x.OpenEnded, x.AddedAt);
 
 	/// <summary>Refuses a gift-giver another copy of an item once they hold as many as any quantity allows, so a stuck finger can't flood an open-ended item.</summary>
 	private static string? RefusePastCopyCap(PurchasesView purchases, Guid itemId, Guid memberId) =>

@@ -25,7 +25,7 @@ import {
   Thumbnail,
 } from '../components/ui';
 import { copyState, type GroupGiftState, groupGiftState } from '../copies';
-import { formatPrice, linkHost, wishlistName } from '../format';
+import { formatAdded, formatPrice, linkHost, wishlistName } from '../format';
 import {
   type GiftAction,
   href,
@@ -314,6 +314,7 @@ function ItemRow({ item, wishlistId, ownerName, me, keep, edit }: RowProps) {
                 </a>
               )
               : <div className='text-[13px] text-muted'>No link</div>}
+            <div className='text-[13px] text-muted'>{formatAdded(item.addedAt)}</div>
             {item.notes && <p className='m-0 text-[13px] whitespace-pre-line text-soft'>{item.notes}</p>}
             {item.openEnded && !item.removedByOwner
               ? (
