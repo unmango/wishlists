@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.22](https://github.com/unmango/wishlists/compare/v0.1.21...v0.1.22) (2026-12-28)
+
+
+### Documentation
+
+* let an uploaded photo become an item's thumbnail ([#672](https://github.com/unmango/wishlists/issues/672)) ([448307c](https://github.com/unmango/wishlists/commit/448307c09f8c67e89e66ffc8d478b8b88e172d32))
+
 ## [0.1.21](https://github.com/unmango/wishlists/compare/v0.1.20...v0.1.21) (2026-12-27)
 
 
